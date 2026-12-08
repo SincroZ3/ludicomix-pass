@@ -2,432 +2,337 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f0f11">
 <title>Contatore Ingressi — Ludicomix</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --bg: #0f0f11;
-    --surface: #1a1a1f;
-    --surface2: #242429;
-    --border: rgba(255,255,255,0.08);
-    --text: #e8e8ec;
-    --muted: #888890;
-    --faint: #444448;
-    --in:  #22c55e;
+    --bg: #0b0b0e;
+    --surface: #17171c;
+    --surface2: #22222a;
+    --border: rgba(255,255,255,0.09);
+    --text: #f1f1f5;
+    --muted: #9a9aa6;
+    --faint: #4a4a52;
+    --in: #22c55e;
+    --in-dark: #15803d;
     --out: #f97316;
-    --in-bg: rgba(34,197,94,0.12);
-    --out-bg: rgba(249,115,22,0.12);
+    --out-dark: #c2410c;
     --present: #60a5fa;
+    --danger: #f87171;
     --radius: 1rem;
-    --radius-lg: 1.5rem;
   }
   html, body {
     height: 100%; background: var(--bg); color: var(--text);
-    font-family: -apple-system, 'Segoe UI', sans-serif;
+    font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+    -webkit-user-select: none; user-select: none;
+  }
+  body { overflow: hidden; }
+
+  .app {
+    height: 100vh; height: 100dvh;
+    display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
   }
 
-  /* ── HEADER ── */
   .top-bar {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
-    padding: env(safe-area-inset-top, 0) 0 0;
+    flex: none; display: flex; align-items: center; justify-content: space-between;
+    padding: 0.55rem 0.9rem; gap: 0.6rem;
   }
-  .top-bar-inner {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0.75rem 1rem;
+  .top-bar h1 { font-size: 1rem; font-weight: 800; letter-spacing: 0.01em; }
+  .top-right { display: flex; align-items: center; gap: 0.5rem; }
+  .live-dot {
+    width: 0.6rem; height: 0.6rem; border-radius: 50%;
+    background: var(--in); box-shadow: 0 0 0 0 rgba(34,197,94,0.6);
+    animation: pulse 2s infinite;
   }
-  .top-bar h1 { font-size: 1rem; font-weight: 700; letter-spacing: 0.01em; }
-  .top-bar .user-badge {
-    font-size: 0.75rem; color: var(--muted);
-    background: var(--surface2); border-radius: 999px;
-    padding: 0.25rem 0.6rem;
+  .live-dot.offline { background: var(--danger); animation: none; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.55); }
+    70% { box-shadow: 0 0 0 0.5rem rgba(34,197,94,0); }
+    100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+  }
+  .user-badge {
+    font-size: 0.72rem; color: var(--muted);
+    background: var(--surface2); border-radius: 999px; padding: 0.25rem 0.65rem;
+    max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .icon-btn {
+    width: 2.4rem; height: 2.4rem; border-radius: 50%;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-size: 1.05rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
   }
 
-  /* ── AREA SELECTOR ── */
   .area-tabs {
-    display: flex; gap: 0.5rem; overflow-x: auto; scroll-snap-type: x mandatory;
-    padding: 0.75rem 1rem;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+    flex: none; display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 0.4rem; padding: 0 0.75rem 0.5rem;
   }
-  .area-tabs::-webkit-scrollbar { display: none; }
   .area-tab {
-    flex-shrink: 0; scroll-snap-align: start;
     background: var(--surface); border: 1.5px solid var(--border);
-    border-radius: 999px; padding: 0.4rem 0.9rem;
-    font-size: 0.8rem; font-weight: 600; color: var(--muted);
-    cursor: pointer; transition: all 0.15s ease;
-    white-space: nowrap;
+    border-radius: 0.8rem; padding: 0.45rem 0.2rem;
+    color: var(--muted); cursor: pointer; font-family: inherit;
+    display: flex; flex-direction: column; align-items: center; gap: 0.1rem;
+    transition: border-color 0.15s, background 0.15s;
+    min-width: 0;
   }
-  .area-tab.active {
-    background: var(--surface2); border-color: var(--present);
-    color: var(--text);
+  .area-tab .t-emoji { font-size: 1.15rem; line-height: 1.1; }
+  .area-tab .t-name {
+    font-size: 0.66rem; font-weight: 700; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  }
+  .area-tab .t-count {
+    font-size: 0.95rem; font-weight: 800; color: var(--text);
+    font-variant-numeric: tabular-nums; line-height: 1.1;
+  }
+  .area-tab.active { background: var(--surface2); border-color: var(--present); color: var(--text); }
+  .area-tab.active .t-count { color: var(--present); }
+
+  .main {
+    flex: 1; min-height: 0; display: flex; flex-direction: column;
+    gap: 0.6rem; padding: 0 0.75rem 0.75rem;
   }
 
-  /* ── MAIN SCROLL ── */
-  .page-content {
-    padding-top: calc(env(safe-area-inset-top, 0px) + 7rem);
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 2rem);
-    min-height: 100vh;
+  .info {
+    flex: none; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 1.25rem; padding: 0.7rem 0.9rem 0.8rem;
+    display: flex; flex-direction: column; gap: 0.5rem;
   }
-
-  /* ── COUNTER CARD ── */
-  .counter-card {
-    margin: 0 1rem 1.5rem;
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius-lg); padding: 1.5rem 1rem 1rem;
-    display: none;
+  .area-name {
+    font-size: 0.8rem; font-weight: 700; color: var(--muted);
+    text-align: center; letter-spacing: 0.04em;
   }
-  .counter-card.active { display: block; }
-
-  .area-header {
-    display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1.25rem;
-  }
-  .area-emoji { font-size: 1.6rem; }
-  .area-name { font-size: 1.1rem; font-weight: 700; }
-
-  /* Presenti big number */
-  .presenti-block {
-    text-align: center; margin-bottom: 1.5rem;
-  }
+  .presenti-block { text-align: center; }
   .presenti-label {
-    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.1em;
-    text-transform: uppercase; color: var(--muted); margin-bottom: 0.25rem;
+    font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted);
   }
   .presenti-number {
-    font-size: clamp(4rem, 18vw, 6rem); font-weight: 800;
+    font-size: clamp(3.6rem, 17vh, 6.5rem); font-weight: 800;
     color: var(--present); line-height: 1;
     font-variant-numeric: tabular-nums;
-    transition: transform 0.1s ease;
+    transition: transform 0.12s ease;
   }
-  .presenti-number.bump { transform: scale(1.08); }
+  .presenti-number.bump { transform: scale(1.1); }
 
-  /* Stats row */
-  .stats-row {
-    display: flex; gap: 0.75rem; margin-bottom: 1.5rem;
-  }
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .stat-chip {
-    flex: 1; border-radius: 0.75rem; padding: 0.6rem 0.5rem; text-align: center;
+    border-radius: 0.8rem; padding: 0.4rem 0.5rem;
+    display: flex; align-items: baseline; justify-content: center; gap: 0.45rem;
   }
-  .stat-chip.ins  { background: var(--in-bg); }
-  .stat-chip.outs { background: var(--out-bg); }
-  .stat-chip .val {
-    font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums;
-    display: block; line-height: 1.1;
-  }
-  .stat-chip.ins  .val { color: var(--in); }
+  .stat-chip.ins  { background: rgba(34,197,94,0.13); }
+  .stat-chip.outs { background: rgba(249,115,22,0.13); }
+  .stat-chip .val { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat-chip.ins .val  { color: var(--in); }
   .stat-chip.outs .val { color: var(--out); }
   .stat-chip .lbl {
-    font-size: 0.65rem; font-weight: 600; letter-spacing: 0.08em;
+    font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em;
     text-transform: uppercase; color: var(--muted);
   }
 
-  /* Tap buttons */
+  .varco-selector {
+    flex: none; display: none; grid-template-columns: 1fr 1fr; gap: 0.4rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 1rem; padding: 0.3rem;
+  }
+  .varco-selector.show { display: grid; }
+  .varco-pill {
+    padding: 0.7rem 0.4rem; border-radius: 0.75rem; border: 2px solid transparent;
+    background: transparent; color: var(--muted);
+    font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .varco-pill.active {
+    background: rgba(96,165,250,0.16); border-color: var(--present); color: var(--text);
+  }
+
   .tap-buttons {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;
+    flex: 1; min-height: 0; display: grid;
+    grid-template-rows: 1fr 1fr; gap: 0.6rem;
   }
   .tap-btn {
-    border: none; border-radius: var(--radius); padding: 1.4rem 0.5rem;
-    font-size: 1rem; font-weight: 700; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
-    transition: transform 0.08s ease, opacity 0.08s ease;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
+    min-height: 5.5rem; border: none; border-radius: 1.5rem;
+    font-family: inherit; cursor: pointer; color: #fff;
+    display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 1rem;
+    box-shadow: 0 0.35rem 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+    transition: transform 0.07s ease, filter 0.07s ease, box-shadow 0.07s ease;
+    position: relative; overflow: hidden;
   }
-  .tap-btn:active { transform: scale(0.93); opacity: 0.85; }
-  .tap-btn.btn-in  { background: var(--in-bg);  color: var(--in);  border: 2px solid rgba(34,197,94,0.3); }
-  .tap-btn.btn-out { background: var(--out-bg); color: var(--out); border: 2px solid rgba(249,115,22,0.3); }
-  .tap-btn .btn-icon { font-size: 1.8rem; line-height: 1; }
-  .tap-btn .btn-label { font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .tap-btn.btn-in  { background: linear-gradient(180deg, var(--in) 0%, var(--in-dark) 100%); }
+  .tap-btn.btn-out { background: linear-gradient(180deg, var(--out) 0%, var(--out-dark) 100%); }
+  .tap-btn:active, .tap-btn.pressed {
+    transform: translateY(0.25rem) scale(0.985); filter: brightness(1.15);
+    box-shadow: 0 0.1rem 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+  .tap-btn .btn-icon { font-size: clamp(2.6rem, 9vh, 4rem); line-height: 1; font-weight: 800; }
+  .tap-btn .btn-label {
+    font-size: clamp(1.4rem, 5vh, 2.2rem); font-weight: 800;
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .tap-btn[disabled] { opacity: 0.6; }
 
-  /* Gate selector (per Mariambini) */
-  .gate-selector {
-    display: flex; gap: 0.5rem; margin-bottom: 1rem;
-  }
-  .gate-btn {
-    flex: 1; padding: 0.5rem; border-radius: 0.5rem; border: 1.5px solid var(--border);
-    background: var(--surface2); color: var(--muted); font-size: 0.8rem;
-    font-weight: 600; cursor: pointer; text-align: center;
-    transition: all 0.12s ease;
-  }
-  .gate-btn.active {
-    border-color: var(--present); color: var(--text); background: rgba(96,165,250,0.1);
-  }
-
-  /* Feedback toast */
   #feedback-toast {
-    position: fixed; bottom: calc(env(safe-area-inset-bottom,0px) + 1.5rem);
-    left: 50%; transform: translateX(-50%) translateY(2rem);
-    background: var(--surface2); border: 1px solid var(--border);
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 3.4rem);
+    transform: translateX(-50%) translateY(-1rem);
+    background: var(--surface2); border: 1.5px solid var(--border);
     border-radius: 999px; padding: 0.55rem 1.2rem;
-    font-size: 0.85rem; font-weight: 600; color: var(--text);
+    font-size: 0.9rem; font-weight: 700; color: var(--text);
     opacity: 0; pointer-events: none;
     transition: opacity 0.2s, transform 0.2s;
-    white-space: nowrap; z-index: 200;
+    white-space: nowrap; z-index: 300; max-width: 94vw;
   }
-  #feedback-toast.show {
-    opacity: 1; transform: translateX(-50%) translateY(0);
-  }
+  #feedback-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   #feedback-toast.toast-in  { border-color: var(--in);  color: var(--in); }
   #feedback-toast.toast-out { border-color: var(--out); color: var(--out); }
 
-  /* Admin reset panel */
-  .reset-panel {
-    margin: 0 1rem 1rem;
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 1rem;
-    display: none;
+  .err-banner {
+    display: none; flex: none; margin: 0 0.75rem 0.5rem; padding: 0.55rem 0.9rem;
+    background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 0.75rem; color: var(--danger); font-size: 0.8rem; font-weight: 600;
+    text-align: center;
   }
-  .reset-panel h3 { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; }
-  .reset-row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.5rem; }
+  .last-update { text-align: center; color: var(--faint); font-size: 0.66rem; flex: none; }
+
+  .sheet-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 400;
+    background: rgba(0,0,0,0.6); align-items: flex-end; justify-content: center;
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 32rem; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 1.5rem 1.5rem 0 0;
+    padding: 1.1rem 1rem calc(env(safe-area-inset-bottom, 0px) + 1.1rem);
+  }
+  .sheet h3 {
+    font-size: 0.8rem; color: var(--muted); margin-bottom: 0.8rem;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .reset-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
   .reset-row select, .reset-row input {
-    flex: 1; min-width: 0; padding: 0.5rem 0.7rem;
-    background: var(--surface2); border: 1px solid var(--border); border-radius: 0.5rem;
-    color: var(--text); font-size: 0.8rem;
+    flex: 1; min-width: 0; padding: 0.75rem; font-size: 1rem; font-family: inherit;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 0.6rem;
+    color: var(--text); -webkit-user-select: text; user-select: text;
   }
   .reset-row input::placeholder { color: var(--faint); }
   .btn-reset {
-    padding: 0.5rem 1rem; border-radius: 0.5rem;
-    background: rgba(239,68,68,0.15); border: 1.5px solid rgba(239,68,68,0.3);
-    color: #f87171; font-size: 0.8rem; font-weight: 700; cursor: pointer;
-    white-space: nowrap;
+    flex: 1; padding: 0.8rem 1rem; border-radius: 0.6rem; font-family: inherit;
+    background: rgba(239,68,68,0.18); border: 1.5px solid rgba(239,68,68,0.4);
+    color: var(--danger); font-size: 0.95rem; font-weight: 800; cursor: pointer;
   }
-  .btn-reset:active { background: rgba(239,68,68,0.25); }
-
-  /* Admin toggle */
-  .admin-toggle {
-    text-align: center; margin: 0 1rem 1rem;
-  }
-  .admin-toggle button {
-    background: none; border: 1px solid var(--faint); color: var(--muted);
-    padding: 0.4rem 1rem; border-radius: 999px; font-size: 0.75rem; cursor: pointer;
+  .btn-close {
+    width: 100%; padding: 0.8rem; border-radius: 0.6rem; font-family: inherit;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted); font-size: 0.9rem; font-weight: 700; cursor: pointer;
   }
 
-  /* Last update */
-  .last-update {
-    text-align: center; color: var(--faint); font-size: 0.7rem; margin-bottom: 0.5rem;
+  @media (max-height: 640px) {
+    .info { padding: 0.5rem 0.8rem 0.6rem; gap: 0.35rem; }
+    .area-name { display: none; }
+    .tap-btn { min-height: 4.5rem; }
   }
 
-  /* Error state */
-  .err-banner {
-    margin: 0 1rem 1rem; padding: 0.75rem 1rem;
-    background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2);
-    border-radius: 0.75rem; color: #f87171; font-size: 0.8rem;
-    display: none;
+  @media (orientation: landscape) and (min-width: 700px) {
+    .main {
+      display: grid; grid-template-columns: minmax(16rem, 38%) 1fr;
+      grid-template-rows: auto 1fr; gap: 0.75rem;
+    }
+    .info { grid-column: 1; grid-row: 1; }
+    .varco-selector { grid-column: 1; grid-row: 2; align-self: start; grid-template-columns: 1fr; }
+    .tap-buttons {
+      grid-column: 2; grid-row: 1 / span 2;
+      grid-template-rows: none; grid-template-columns: 1fr 1fr;
+    }
+    .tap-btn { flex-direction: column; gap: 0.4rem; }
+    .tap-btn .btn-icon { font-size: clamp(3rem, 14vh, 6rem); }
+    .tap-btn .btn-label { font-size: clamp(1.4rem, 5vw, 2.4rem); }
+    .presenti-number { font-size: clamp(4rem, 20vh, 8rem); }
   }
-
-  /* ── BOTTONI VERTICALI (singolo varco) ── */
-  .tap-buttons-col {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+  @media (orientation: landscape) and (max-width: 699px) {
+    .top-bar { padding: 0.3rem 0.9rem; }
+    .main { display: grid; grid-template-columns: 40% 1fr; grid-template-rows: auto 1fr; }
+    .info { grid-column: 1; grid-row: 1; }
+    .varco-selector { grid-column: 1; grid-row: 2; align-self: start; grid-template-columns: 1fr; }
+    .tap-buttons { grid-column: 2; grid-row: 1 / span 2; grid-template-rows: none; grid-template-columns: 1fr 1fr; }
+    .tap-btn { flex-direction: column; gap: 0.2rem; min-height: 0; }
+    .presenti-number { font-size: clamp(2.6rem, 22vh, 5rem); }
   }
-
-  /* ── TALL: bottoni più alti e grandi ── */
-  .tap-btn.tall {
-    padding: 1.8rem 0.5rem;
-    font-size: 1.05rem;
-  }
-  .tap-btn.tall .btn-icon { font-size: 2.2rem; }
-
-
-  /* ── VARCO SELECTOR (Mariambini) ── */
-  .varco-selector {
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-    margin-bottom: 1rem;
-  }
-  .varco-selector-label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    margin-bottom: 0.1rem;
-  }
-  .varco-pill {
-    width: 100%;
-    padding: 0.85rem 1rem;
-    border-radius: 0.75rem;
-    border: 2px solid var(--border);
-    background: var(--surface2);
-    color: var(--muted);
-    font-size: 0.95rem;
-    font-weight: 700;
-    cursor: pointer;
-    text-align: center;
-    transition: all 0.15s ease;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .varco-pill.active {
-    border-color: var(--present);
-    color: var(--text);
-    background: rgba(96,165,250,0.12);
-  }
-  .varco-pill:active {
-    transform: scale(0.97);
-  }
-  .varco-attivo-label {
-    text-align: center;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--present);
-    letter-spacing: 0.04em;
-    margin-bottom: 0.75rem;
-    min-height: 1.2em;
-  }
-
 </style>
 </head>
 <body>
+<div class="app">
 
-<!-- TOP BAR -->
-<div class="top-bar">
-  <div class="top-bar-inner">
+  <div class="top-bar">
     <h1>🎟️ Contatore</h1>
-    <span class="user-badge"><%= user.username %></span>
+    <div class="top-right">
+      <span class="live-dot" id="live-dot" title="Connessione live"></span>
+      <span class="user-badge"><%= user.username %></span>
+      <% if (user.role === 'admin') { %>
+      <button class="icon-btn" id="btn-admin" aria-label="Reset contatori">⚙️</button>
+      <% } %>
+    </div>
   </div>
+
   <div class="area-tabs" id="area-tabs">
-    <button class="area-tab active" data-area="mariambini">🎡 Mariambini</button>
-    <button class="area-tab" data-area="palazzetto">🏟️ Palazzetto</button>
-    <button class="area-tab" data-area="la_perla">🎬 La Perla</button>
-    <button class="area-tab" data-area="ludostria">🎲 Ludostria</button>
-  </div>
-</div>
-
-<div class="page-content">
-
-  <!-- MARIAMBINI (selezione varco + bottoni full-width) -->
-  <div class="counter-card active" data-area="mariambini">
-    <div class="area-header">
-      <span class="area-emoji">🎡</span>
-      <span class="area-name">Mariambini</span>
-    </div>
-    <div class="presenti-block">
-      <div class="presenti-label">Presenti ora</div>
-      <div class="presenti-number" id="presenti-mariambini">–</div>
-    </div>
-    <div class="stats-row">
-      <div class="stat-chip ins"><span class="val" id="ins-mariambini">–</span><span class="lbl">Entrati</span></div>
-      <div class="stat-chip outs"><span class="val" id="outs-mariambini">–</span><span class="lbl">Usciti</span></div>
-    </div>
-
-    <!-- Selezione varco -->
-    <div class="varco-selector" id="varco-selector-mariambini">
-      <div class="varco-selector-label">Seleziona il tuo varco:</div>
-      <button class="varco-pill active" data-area="mariambini" data-varco="Varco Bisarnella"
-              onclick="selectVarco('mariambini','Varco Bisarnella')">🚪 Varco Bisarnella</button>
-      <button class="varco-pill" data-area="mariambini" data-varco="Varco Vanvere"
-              onclick="selectVarco('mariambini','Varco Vanvere')">🚪 Varco Vanvere</button>
-    </div>
-
-    <!-- Varco selezionato label -->
-    <div class="varco-attivo-label" id="varco-attivo-mariambini">🚪 Varco Bisarnella</div>
-
-    <!-- Bottoni full-width verticali -->
-    <div class="tap-buttons-col">
-      <button class="tap-btn btn-in tall" onclick="tapVarco('mariambini','IN')">
-        <span class="btn-icon">↑</span><span class="btn-label">Entrata</span>
-      </button>
-      <button class="tap-btn btn-out tall" onclick="tapVarco('mariambini','OUT')">
-        <span class="btn-icon">↓</span><span class="btn-label">Uscita</span>
-      </button>
-    </div>
+    <button class="area-tab active" data-area="mariambini">
+      <span class="t-emoji">🎡</span><span class="t-name">Mariambini</span><span class="t-count" id="tab-count-mariambini">–</span>
+    </button>
+    <button class="area-tab" data-area="palazzetto">
+      <span class="t-emoji">🏟️</span><span class="t-name">Palazzetto</span><span class="t-count" id="tab-count-palazzetto">–</span>
+    </button>
+    <button class="area-tab" data-area="la_perla">
+      <span class="t-emoji">🎬</span><span class="t-name">La Perla</span><span class="t-count" id="tab-count-la_perla">–</span>
+    </button>
+    <button class="area-tab" data-area="ludostria">
+      <span class="t-emoji">🎲</span><span class="t-name">Ludostria</span><span class="t-count" id="tab-count-ludostria">–</span>
+    </button>
   </div>
 
-  <!-- PALAZZETTO -->
-  <div class="counter-card" data-area="palazzetto">
-    <div class="area-header">
-      <span class="area-emoji">🏟️</span>
-      <span class="area-name">Palazzetto</span>
-    </div>
-    <div class="presenti-block">
-      <div class="presenti-label">Presenti ora</div>
-      <div class="presenti-number" id="presenti-palazzetto">–</div>
-    </div>
-    <div class="stats-row">
-      <div class="stat-chip ins"><span class="val" id="ins-palazzetto">–</span><span class="lbl">Entrati</span></div>
-      <div class="stat-chip outs"><span class="val" id="outs-palazzetto">–</span><span class="lbl">Usciti</span></div>
-    </div>
-    <div class="tap-buttons-col">
-      <button class="tap-btn btn-in tall" onclick="tap('palazzetto','IN')">
-        <span class="btn-icon">↑</span><span class="btn-label">Entrata</span>
-      </button>
-      <button class="tap-btn btn-out tall" onclick="tap('palazzetto','OUT')">
-        <span class="btn-icon">↓</span><span class="btn-label">Uscita</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- CINEMA LA PERLA -->
-  <div class="counter-card" data-area="la_perla">
-    <div class="area-header">
-      <span class="area-emoji">🎬</span>
-      <span class="area-name">Cinema La Perla</span>
-    </div>
-    <div class="presenti-block">
-      <div class="presenti-label">Presenti ora</div>
-      <div class="presenti-number" id="presenti-la_perla">–</div>
-    </div>
-    <div class="stats-row">
-      <div class="stat-chip ins"><span class="val" id="ins-la_perla">–</span><span class="lbl">Entrati</span></div>
-      <div class="stat-chip outs"><span class="val" id="outs-la_perla">–</span><span class="lbl">Usciti</span></div>
-    </div>
-    <div class="tap-buttons-col">
-      <button class="tap-btn btn-in tall" onclick="tap('la_perla','IN')">
-        <span class="btn-icon">↑</span><span class="btn-label">Entrata</span>
-      </button>
-      <button class="tap-btn btn-out tall" onclick="tap('la_perla','OUT')">
-        <span class="btn-icon">↓</span><span class="btn-label">Uscita</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- LUDOSTRIA -->
-  <div class="counter-card" data-area="ludostria">
-    <div class="area-header">
-      <span class="area-emoji">🎲</span>
-      <span class="area-name">Ludostria</span>
-    </div>
-    <div class="presenti-block">
-      <div class="presenti-label">Presenti ora</div>
-      <div class="presenti-number" id="presenti-ludostria">–</div>
-    </div>
-    <div class="stats-row">
-      <div class="stat-chip ins"><span class="val" id="ins-ludostria">–</span><span class="lbl">Entrati</span></div>
-      <div class="stat-chip outs"><span class="val" id="outs-ludostria">–</span><span class="lbl">Usciti</span></div>
-    </div>
-    <div class="tap-buttons-col">
-      <button class="tap-btn btn-in tall" onclick="tap('ludostria','IN')">
-        <span class="btn-icon">↑</span><span class="btn-label">Entrata</span>
-      </button>
-      <button class="tap-btn btn-out tall" onclick="tap('ludostria','OUT')">
-        <span class="btn-icon">↓</span><span class="btn-label">Uscita</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- Error banner -->
   <div class="err-banner" id="err-banner">⚠️ Errore di connessione — riprova</div>
 
-  <!-- Last update -->
-  <div class="last-update" id="last-update"></div>
+  <div class="main">
 
-  <% if (user.role === 'admin') { %>
-  <!-- Admin reset panel -->
-  <div class="admin-toggle">
-    <button onclick="document.getElementById('reset-panel').style.display = document.getElementById('reset-panel').style.display === 'block' ? 'none' : 'block'">⚙️ Reset contatori</button>
+    <div class="info">
+      <div class="area-name" id="area-name">🎡 Mariambini</div>
+      <div class="presenti-block">
+        <div class="presenti-label">Presenti ora</div>
+        <div class="presenti-number" id="presenti">–</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-chip ins"><span class="val" id="ins">–</span><span class="lbl">Entrati</span></div>
+        <div class="stat-chip outs"><span class="val" id="outs">–</span><span class="lbl">Usciti</span></div>
+      </div>
+      <div class="last-update" id="last-update"></div>
+    </div>
+
+    <div class="varco-selector show" id="varco-selector">
+      <button class="varco-pill active" data-varco="Varco Bisarnella" onclick="selectVarco('Varco Bisarnella')">🚪 Bisarnella</button>
+      <button class="varco-pill" data-varco="Varco Vanvere" onclick="selectVarco('Varco Vanvere')">🚪 Vanvere</button>
+    </div>
+
+    <div class="tap-buttons">
+      <button class="tap-btn btn-in" id="btn-in" onclick="handleTap('IN')">
+        <span class="btn-icon">↑</span><span class="btn-label">Entrata</span>
+      </button>
+      <button class="tap-btn btn-out" id="btn-out" onclick="handleTap('OUT')">
+        <span class="btn-icon">↓</span><span class="btn-label">Uscita</span>
+      </button>
+    </div>
   </div>
-  <div class="reset-panel" id="reset-panel">
+
+</div>
+
+<div id="feedback-toast"></div>
+
+<% if (user.role === 'admin') { %>
+<div class="sheet-backdrop" id="reset-panel">
+  <div class="sheet">
     <h3>Reset manuale contatori</h3>
     <div class="reset-row">
       <select id="reset-area">
@@ -438,67 +343,78 @@
         <option value="ludostria">Ludostria</option>
       </select>
       <input type="text" id="reset-note" placeholder="Motivo (opz.)" />
+    </div>
+    <div class="reset-row">
       <button class="btn-reset" onclick="doReset()">Reset</button>
     </div>
+    <button class="btn-close" id="btn-close-reset">Chiudi</button>
   </div>
-  <% } %>
-
-</div><!-- /page-content -->
-
-<!-- Feedback toast -->
-<div id="feedback-toast"></div>
+</div>
+<% } %>
 
 <script>
-  // ── State ──
+  const AREAS = {
+    mariambini: { emoji: '🎡', name: 'Mariambini',      hasVarchi: true  },
+    palazzetto: { emoji: '🏟️', name: 'Palazzetto',      hasVarchi: false },
+    la_perla:   { emoji: '🎬', name: 'Cinema La Perla', hasVarchi: false },
+    ludostria:  { emoji: '🎲', name: 'Ludostria',       hasVarchi: false }
+  };
+
   const state = {
     mariambini: { ins: 0, outs: 0, presenti: 0 },
-    palazzetto:  { ins: 0, outs: 0, presenti: 0 },
-    la_perla:    { ins: 0, outs: 0, presenti: 0 },
-    ludostria:   { ins: 0, outs: 0, presenti: 0 }
+    palazzetto: { ins: 0, outs: 0, presenti: 0 },
+    la_perla:   { ins: 0, outs: 0, presenti: 0 },
+    ludostria:  { ins: 0, outs: 0, presenti: 0 }
   };
   let currentArea = 'mariambini';
-  let tapping = false; // debounce
-
-  // Varco attivo per Mariambini
+  let tapping = false;
   const varcoAttivo = { mariambini: 'Varco Bisarnella' };
 
-  function selectVarco(area, varco) {
-    varcoAttivo[area] = varco;
-    // Aggiorna UI pills
-    document.querySelectorAll(`.varco-pill[data-area="${area}"]`).forEach(p => {
+  try {
+    const savedArea = localStorage.getItem('contatore.area');
+    if (savedArea && AREAS[savedArea]) currentArea = savedArea;
+    const savedVarco = localStorage.getItem('contatore.varco');
+    if (savedVarco === 'Varco Bisarnella' || savedVarco === 'Varco Vanvere') varcoAttivo.mariambini = savedVarco;
+  } catch (e) {}
+
+  function selectVarco(varco) {
+    varcoAttivo.mariambini = varco;
+    try { localStorage.setItem('contatore.varco', varco); } catch (e) {}
+    document.querySelectorAll('.varco-pill').forEach(p => {
       p.classList.toggle('active', p.dataset.varco === varco);
     });
-    // Aggiorna label
-    const lbl = document.getElementById('varco-attivo-' + area);
-    if (lbl) lbl.textContent = '🚪 ' + varco;
+    if (navigator.vibrate) navigator.vibrate(10);
   }
 
-  function tapVarco(area, direction) {
-    const gate = varcoAttivo[area] || 'Ingresso';
+  function selectArea(area) {
+    if (!AREAS[area]) return;
+    currentArea = area;
+    try { localStorage.setItem('contatore.area', area); } catch (e) {}
+    document.querySelectorAll('.area-tab').forEach(b => b.classList.toggle('active', b.dataset.area === area));
+    document.getElementById('area-name').textContent = AREAS[area].emoji + ' ' + AREAS[area].name;
+    document.getElementById('varco-selector').classList.toggle('show', AREAS[area].hasVarchi);
+    updateUI(area, false);
+  }
+  document.querySelectorAll('.area-tab').forEach(btn => {
+    btn.addEventListener('click', () => selectArea(btn.dataset.area));
+  });
+
+  function handleTap(direction) {
+    const area = currentArea;
+    const gate = AREAS[area].hasVarchi ? (varcoAttivo[area] || 'Ingresso') : 'Ingresso';
     tap(area, direction, gate);
   }
 
-  // ── Area tabs ──
-  document.querySelectorAll('.area-tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.area-tab').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.counter-card').forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      currentArea = btn.dataset.area;
-      document.querySelector(`.counter-card[data-area="${currentArea}"]`).classList.add('active');
-    });
-  });
-
-  // Gate selector rimosso: ogni varco ha i propri bottoni dedicati
-
-  // ── Tap ──
   function tap(area, direction, gate) {
     if (tapping) return;
     tapping = true;
     setTimeout(() => { tapping = false; }, 300);
-
-    // gate: passato direttamente dai bottoni Mariambini, default per le altre aree
     if (!gate) gate = 'Ingresso';
+
+    if (navigator.vibrate) navigator.vibrate(direction === 'IN' ? 25 : [15, 30, 15]);
+    const btn = document.getElementById(direction === 'IN' ? 'btn-in' : 'btn-out');
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 150);
 
     fetch('/api/visitors/tap', {
       method: 'POST',
@@ -509,47 +425,53 @@
     .then(data => {
       if (data.ok) {
         state[area] = { ins: data.ins, outs: data.outs, presenti: data.presenti };
-        updateUI(area);
+        updateUI(area, true);
         showToast(direction === 'IN'
           ? `↑ Entrata registrata — presenti: ${data.presenti}`
           : `↓ Uscita registrata — presenti: ${data.presenti}`,
           direction === 'IN' ? 'toast-in' : 'toast-out');
         hideError();
+      } else {
+        showError();
       }
     })
     .catch(() => { showError(); });
   }
 
-  // ── UI update ──
-  function updateUI(area) {
+  function updateUI(area, animate) {
     const s = state[area];
-    const presEl = document.getElementById('presenti-' + area);
-    if (presEl) {
-      presEl.textContent = s.presenti;
+    const tabEl = document.getElementById('tab-count-' + area);
+    if (tabEl) tabEl.textContent = s.presenti;
+    if (area !== currentArea) return;
+
+    const presEl = document.getElementById('presenti');
+    presEl.textContent = s.presenti;
+    if (animate) {
       presEl.classList.add('bump');
       setTimeout(() => presEl.classList.remove('bump'), 150);
     }
-    const insEl = document.getElementById('ins-' + area);
-    const outsEl = document.getElementById('outs-' + area);
-    if (insEl) insEl.textContent = s.ins;
-    if (outsEl) outsEl.textContent = s.outs;
+    document.getElementById('ins').textContent = s.ins;
+    document.getElementById('outs').textContent = s.outs;
   }
 
-  // ── Toast ──
   let toastTimer;
   function showToast(msg, cls) {
     const t = document.getElementById('feedback-toast');
     t.textContent = msg;
     t.className = 'show ' + (cls || '');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.className = ''; }, 2000);
+    toastTimer = setTimeout(() => { t.className = ''; }, 1800);
   }
 
-  // ── Error ──
-  function showError() { document.getElementById('err-banner').style.display = 'block'; }
-  function hideError() { document.getElementById('err-banner').style.display = 'none'; }
+  function showError() {
+    document.getElementById('err-banner').style.display = 'block';
+    document.getElementById('live-dot').classList.add('offline');
+  }
+  function hideError() {
+    document.getElementById('err-banner').style.display = 'none';
+    document.getElementById('live-dot').classList.remove('offline');
+  }
 
-  // ── Polling live (ogni 20s) ──
   function refreshLive() {
     fetch('/api/visitors/live')
       .then(r => r.json())
@@ -557,8 +479,10 @@
         Object.keys(state).forEach(area => {
           if (data.areas[area]) {
             state[area] = data.areas[area];
-            updateUI(area);
+          } else {
+            state[area] = { ins: 0, outs: 0, presenti: 0 };
           }
+          updateUI(area, false);
         });
         const now = new Date();
         document.getElementById('last-update').textContent =
@@ -568,7 +492,6 @@
       .catch(() => showError());
   }
 
-  // ── Admin reset ──
   function doReset() {
     const area = document.getElementById('reset-area').value;
     const note = document.getElementById('reset-note').value;
@@ -582,15 +505,32 @@
     .then(data => {
       if (data.ok) {
         showToast('✅ Reset eseguito', '');
+        closeReset();
         refreshLive();
       }
     })
     .catch(() => showError());
   }
+  function closeReset() {
+    const p = document.getElementById('reset-panel');
+    if (p) p.classList.remove('open');
+  }
+  const btnAdmin = document.getElementById('btn-admin');
+  if (btnAdmin) {
+    btnAdmin.addEventListener('click', () => document.getElementById('reset-panel').classList.add('open'));
+    document.getElementById('btn-close-reset').addEventListener('click', closeReset);
+    document.getElementById('reset-panel').addEventListener('click', e => {
+      if (e.target.id === 'reset-panel') closeReset();
+    });
+  }
 
-  // ── Init ──
+  document.querySelectorAll('.varco-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.varco === varcoAttivo.mariambini);
+  });
+  selectArea(currentArea);
   refreshLive();
   setInterval(refreshLive, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLive(); });
 </script>
 </body>
 </html>
