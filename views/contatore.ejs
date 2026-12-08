@@ -11,20 +11,12 @@
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --bg: #0b0b0e;
-    --surface: #17171c;
-    --surface2: #22222a;
+    --bg: #0b0b0e; --surface: #17171c; --surface2: #22222a;
     --border: rgba(255,255,255,0.09);
-    --text: #f1f1f5;
-    --muted: #9a9aa6;
-    --faint: #4a4a52;
-    --in: #22c55e;
-    --in-dark: #15803d;
-    --out: #f97316;
-    --out-dark: #c2410c;
-    --present: #60a5fa;
-    --danger: #f87171;
-    --radius: 1rem;
+    --text: #f1f1f5; --muted: #9a9aa6; --faint: #4a4a52;
+    --in: #22c55e; --in-dark: #15803d;
+    --out: #f97316; --out-dark: #c2410c;
+    --present: #60a5fa; --danger: #f87171;
   }
   html, body {
     height: 100%; background: var(--bg); color: var(--text);
@@ -44,109 +36,108 @@
 
   .top-bar {
     flex: none; display: flex; align-items: center; justify-content: space-between;
-    padding: 0.55rem 0.9rem; gap: 0.6rem;
+    padding: 0.35rem 0.8rem; gap: 0.5rem; min-height: 2.2rem;
   }
-  .top-bar h1 { font-size: 1rem; font-weight: 800; letter-spacing: 0.01em; }
-  .top-right { display: flex; align-items: center; gap: 0.5rem; }
+  .top-bar h1 { font-size: 0.95rem; font-weight: 800; }
+  .top-right { display: flex; align-items: center; gap: 0.45rem; }
+  .last-update { font-size: 0.62rem; color: var(--faint); font-variant-numeric: tabular-nums; }
   .live-dot {
-    width: 0.6rem; height: 0.6rem; border-radius: 50%;
-    background: var(--in); box-shadow: 0 0 0 0 rgba(34,197,94,0.6);
-    animation: pulse 2s infinite;
+    width: 0.55rem; height: 0.55rem; border-radius: 50%;
+    background: var(--in); animation: pulse 2s infinite;
   }
   .live-dot.offline { background: var(--danger); animation: none; }
   @keyframes pulse {
     0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.55); }
-    70% { box-shadow: 0 0 0 0.5rem rgba(34,197,94,0); }
+    70% { box-shadow: 0 0 0 0.45rem rgba(34,197,94,0); }
     100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
   }
   .user-badge {
-    font-size: 0.72rem; color: var(--muted);
-    background: var(--surface2); border-radius: 999px; padding: 0.25rem 0.65rem;
-    max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 0.68rem; color: var(--muted);
+    background: var(--surface2); border-radius: 999px; padding: 0.2rem 0.55rem;
+    max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .icon-btn {
-    width: 2.4rem; height: 2.4rem; border-radius: 50%;
+    width: 2rem; height: 2rem; border-radius: 50%;
     background: var(--surface2); border: 1px solid var(--border);
-    color: var(--text); font-size: 1.05rem; cursor: pointer;
+    color: var(--text); font-size: 0.95rem; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
   }
 
   .area-tabs {
     flex: none; display: grid; grid-template-columns: repeat(4, 1fr);
-    gap: 0.4rem; padding: 0 0.75rem 0.5rem;
+    gap: 0.35rem; padding: 0 0.7rem 0.4rem;
   }
   .area-tab {
     background: var(--surface); border: 1.5px solid var(--border);
-    border-radius: 0.8rem; padding: 0.45rem 0.2rem;
+    border-radius: 0.7rem; padding: 0.3rem 0.15rem;
     color: var(--muted); cursor: pointer; font-family: inherit;
-    display: flex; flex-direction: column; align-items: center; gap: 0.1rem;
-    transition: border-color 0.15s, background 0.15s;
-    min-width: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 0;
+    min-width: 0; transition: border-color 0.15s, background 0.15s;
   }
-  .area-tab .t-emoji { font-size: 1.15rem; line-height: 1.1; }
   .area-tab .t-name {
-    font-size: 0.66rem; font-weight: 700; white-space: nowrap;
+    font-size: 0.6rem; font-weight: 700; white-space: nowrap;
     overflow: hidden; text-overflow: ellipsis; max-width: 100%;
   }
   .area-tab .t-count {
-    font-size: 0.95rem; font-weight: 800; color: var(--text);
-    font-variant-numeric: tabular-nums; line-height: 1.1;
+    font-size: 1rem; font-weight: 800; color: var(--text);
+    font-variant-numeric: tabular-nums; line-height: 1.15;
   }
   .area-tab.active { background: var(--surface2); border-color: var(--present); color: var(--text); }
   .area-tab.active .t-count { color: var(--present); }
 
+  .err-banner {
+    display: none; flex: none; margin: 0 0.7rem 0.4rem; padding: 0.4rem 0.8rem;
+    background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 0.6rem; color: var(--danger); font-size: 0.75rem; font-weight: 600;
+    text-align: center;
+  }
+
   .main {
     flex: 1; min-height: 0; display: flex; flex-direction: column;
-    gap: 0.6rem; padding: 0 0.75rem 0.75rem;
+    gap: 0.5rem; padding: 0 0.7rem 0.7rem;
   }
 
   .info {
     flex: none; background: var(--surface); border: 1px solid var(--border);
-    border-radius: 1.25rem; padding: 0.7rem 0.9rem 0.8rem;
-    display: flex; flex-direction: column; gap: 0.5rem;
+    border-radius: 1.1rem; padding: 0.45rem 0.8rem;
+    display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 0.7rem;
   }
-  .area-name {
-    font-size: 0.8rem; font-weight: 700; color: var(--muted);
-    text-align: center; letter-spacing: 0.04em;
-  }
-  .presenti-block { text-align: center; }
+  .presenti-block { text-align: center; min-width: 0; }
   .presenti-label {
-    font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em;
+    font-size: 0.6rem; font-weight: 700; letter-spacing: 0.12em;
     text-transform: uppercase; color: var(--muted);
   }
   .presenti-number {
-    font-size: clamp(3.6rem, 17vh, 6.5rem); font-weight: 800;
+    font-size: clamp(2.8rem, 9vh, 4.6rem); font-weight: 800;
     color: var(--present); line-height: 1;
-    font-variant-numeric: tabular-nums;
-    transition: transform 0.12s ease;
+    font-variant-numeric: tabular-nums; transition: transform 0.12s ease;
   }
   .presenti-number.bump { transform: scale(1.1); }
-
-  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .stats-col { display: flex; flex-direction: column; gap: 0.3rem; }
   .stat-chip {
-    border-radius: 0.8rem; padding: 0.4rem 0.5rem;
-    display: flex; align-items: baseline; justify-content: center; gap: 0.45rem;
+    border-radius: 0.65rem; padding: 0.25rem 0.6rem;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 0.4rem;
   }
   .stat-chip.ins  { background: rgba(34,197,94,0.13); }
   .stat-chip.outs { background: rgba(249,115,22,0.13); }
-  .stat-chip .val { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat-chip .val { font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
   .stat-chip.ins .val  { color: var(--in); }
   .stat-chip.outs .val { color: var(--out); }
   .stat-chip .lbl {
-    font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em;
+    font-size: 0.58rem; font-weight: 700; letter-spacing: 0.08em;
     text-transform: uppercase; color: var(--muted);
   }
 
   .varco-selector {
-    flex: none; display: none; grid-template-columns: 1fr 1fr; gap: 0.4rem;
+    flex: none; display: none; grid-template-columns: 1fr 1fr; gap: 0.35rem;
     background: var(--surface); border: 1px solid var(--border);
-    border-radius: 1rem; padding: 0.3rem;
+    border-radius: 0.9rem; padding: 0.25rem;
   }
   .varco-selector.show { display: grid; }
   .varco-pill {
-    padding: 0.7rem 0.4rem; border-radius: 0.75rem; border: 2px solid transparent;
+    padding: 0.5rem 0.3rem; border-radius: 0.65rem; border: 2px solid transparent;
     background: transparent; color: var(--muted);
-    font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    font-family: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer;
     transition: all 0.15s ease;
   }
   .varco-pill.active {
@@ -155,35 +146,40 @@
 
   .tap-buttons {
     flex: 1; min-height: 0; display: grid;
-    grid-template-rows: 1fr 1fr; gap: 0.6rem;
+    grid-template-rows: 1fr 1fr; gap: 0.9rem;
   }
   .tap-btn {
-    min-height: 5.5rem; border: none; border-radius: 1.5rem;
-    font-family: inherit; cursor: pointer; color: #fff;
-    display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 1rem;
-    box-shadow: 0 0.35rem 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+    min-height: 7rem; border: none; border-radius: 1.6rem;
+    font-family: inherit; cursor: pointer; color: #fff; width: 100%;
+    display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 1.2rem;
+    box-shadow: 0 0.4rem 0 rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.25);
     transition: transform 0.07s ease, filter 0.07s ease, box-shadow 0.07s ease;
-    position: relative; overflow: hidden;
   }
   .tap-btn.btn-in  { background: linear-gradient(180deg, var(--in) 0%, var(--in-dark) 100%); }
   .tap-btn.btn-out { background: linear-gradient(180deg, var(--out) 0%, var(--out-dark) 100%); }
   .tap-btn:active, .tap-btn.pressed {
-    transform: translateY(0.25rem) scale(0.985); filter: brightness(1.15);
-    box-shadow: 0 0.1rem 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+    transform: translateY(0.3rem) scale(0.985); filter: brightness(1.18);
+    box-shadow: 0 0.1rem 0 rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.25);
   }
-  .tap-btn .btn-icon { font-size: clamp(2.6rem, 9vh, 4rem); line-height: 1; font-weight: 800; }
+  .tap-btn .btn-icon { font-size: clamp(3.6rem, 15vh, 7.5rem); line-height: 1; font-weight: 800; }
   .tap-btn .btn-label {
-    font-size: clamp(1.4rem, 5vh, 2.2rem); font-weight: 800;
+    font-size: clamp(1.9rem, 7vh, 3.4rem); font-weight: 800;
     letter-spacing: 0.08em; text-transform: uppercase;
   }
-  .tap-btn[disabled] { opacity: 0.6; }
+
+  #flash {
+    position: fixed; inset: 0; z-index: 250; pointer-events: none; opacity: 0;
+  }
+  #flash.flash-in  { background: rgba(34,197,94,0.35);  animation: flash 0.35s ease-out; }
+  #flash.flash-out { background: rgba(249,115,22,0.35); animation: flash 0.35s ease-out; }
+  @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
 
   #feedback-toast {
-    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 3.4rem);
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 2.6rem);
     transform: translateX(-50%) translateY(-1rem);
     background: var(--surface2); border: 1.5px solid var(--border);
-    border-radius: 999px; padding: 0.55rem 1.2rem;
-    font-size: 0.9rem; font-weight: 700; color: var(--text);
+    border-radius: 999px; padding: 0.5rem 1.1rem;
+    font-size: 0.85rem; font-weight: 700; color: var(--text);
     opacity: 0; pointer-events: none;
     transition: opacity 0.2s, transform 0.2s;
     white-space: nowrap; z-index: 300; max-width: 94vw;
@@ -191,14 +187,6 @@
   #feedback-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   #feedback-toast.toast-in  { border-color: var(--in);  color: var(--in); }
   #feedback-toast.toast-out { border-color: var(--out); color: var(--out); }
-
-  .err-banner {
-    display: none; flex: none; margin: 0 0.75rem 0.5rem; padding: 0.55rem 0.9rem;
-    background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3);
-    border-radius: 0.75rem; color: var(--danger); font-size: 0.8rem; font-weight: 600;
-    text-align: center;
-  }
-  .last-update { text-align: center; color: var(--faint); font-size: 0.66rem; flex: none; }
 
   .sheet-backdrop {
     display: none; position: fixed; inset: 0; z-index: 400;
@@ -233,35 +221,24 @@
   }
 
   @media (max-height: 640px) {
-    .info { padding: 0.5rem 0.8rem 0.6rem; gap: 0.35rem; }
-    .area-name { display: none; }
-    .tap-btn { min-height: 4.5rem; }
+    .tap-btn { min-height: 5.5rem; }
+    .tap-buttons { gap: 0.6rem; }
   }
 
-  @media (orientation: landscape) and (min-width: 700px) {
+  @media (orientation: landscape) {
     .main {
-      display: grid; grid-template-columns: minmax(16rem, 38%) 1fr;
-      grid-template-rows: auto 1fr; gap: 0.75rem;
+      display: grid; grid-template-columns: minmax(14rem, 36%) 1fr;
+      grid-template-rows: auto 1fr; gap: 0.6rem;
     }
-    .info { grid-column: 1; grid-row: 1; }
+    .info { grid-column: 1; grid-row: 1; grid-template-columns: 1fr; gap: 0.4rem; }
+    .stats-col { flex-direction: row; }
+    .stat-chip { flex: 1; }
     .varco-selector { grid-column: 1; grid-row: 2; align-self: start; grid-template-columns: 1fr; }
-    .tap-buttons {
-      grid-column: 2; grid-row: 1 / span 2;
-      grid-template-rows: none; grid-template-columns: 1fr 1fr;
-    }
-    .tap-btn { flex-direction: column; gap: 0.4rem; }
-    .tap-btn .btn-icon { font-size: clamp(3rem, 14vh, 6rem); }
-    .tap-btn .btn-label { font-size: clamp(1.4rem, 5vw, 2.4rem); }
-    .presenti-number { font-size: clamp(4rem, 20vh, 8rem); }
-  }
-  @media (orientation: landscape) and (max-width: 699px) {
-    .top-bar { padding: 0.3rem 0.9rem; }
-    .main { display: grid; grid-template-columns: 40% 1fr; grid-template-rows: auto 1fr; }
-    .info { grid-column: 1; grid-row: 1; }
-    .varco-selector { grid-column: 1; grid-row: 2; align-self: start; grid-template-columns: 1fr; }
-    .tap-buttons { grid-column: 2; grid-row: 1 / span 2; grid-template-rows: none; grid-template-columns: 1fr 1fr; }
-    .tap-btn { flex-direction: column; gap: 0.2rem; min-height: 0; }
-    .presenti-number { font-size: clamp(2.6rem, 22vh, 5rem); }
+    .tap-buttons { grid-column: 2; grid-row: 1 / span 2; gap: 0.7rem; }
+    .tap-btn { min-height: 0; }
+    .tap-btn .btn-icon { font-size: clamp(2.4rem, 20vh, 6rem); }
+    .tap-btn .btn-label { font-size: clamp(1.6rem, 11vh, 3.2rem); }
+    .presenti-number { font-size: clamp(2.6rem, 16vh, 5rem); }
   }
 </style>
 </head>
@@ -271,6 +248,7 @@
   <div class="top-bar">
     <h1>🎟️ Contatore</h1>
     <div class="top-right">
+      <span class="last-update" id="last-update"></span>
       <span class="live-dot" id="live-dot" title="Connessione live"></span>
       <span class="user-badge"><%= user.username %></span>
       <% if (user.role === 'admin') { %>
@@ -281,16 +259,16 @@
 
   <div class="area-tabs" id="area-tabs">
     <button class="area-tab active" data-area="mariambini">
-      <span class="t-emoji">🎡</span><span class="t-name">Mariambini</span><span class="t-count" id="tab-count-mariambini">–</span>
+      <span class="t-name">🎡 Mariambini</span><span class="t-count" id="tab-count-mariambini">–</span>
     </button>
     <button class="area-tab" data-area="palazzetto">
-      <span class="t-emoji">🏟️</span><span class="t-name">Palazzetto</span><span class="t-count" id="tab-count-palazzetto">–</span>
+      <span class="t-name">🏟️ Palazzetto</span><span class="t-count" id="tab-count-palazzetto">–</span>
     </button>
     <button class="area-tab" data-area="la_perla">
-      <span class="t-emoji">🎬</span><span class="t-name">La Perla</span><span class="t-count" id="tab-count-la_perla">–</span>
+      <span class="t-name">🎬 La Perla</span><span class="t-count" id="tab-count-la_perla">–</span>
     </button>
     <button class="area-tab" data-area="ludostria">
-      <span class="t-emoji">🎲</span><span class="t-name">Ludostria</span><span class="t-count" id="tab-count-ludostria">–</span>
+      <span class="t-name">🎲 Ludostria</span><span class="t-count" id="tab-count-ludostria">–</span>
     </button>
   </div>
 
@@ -299,16 +277,14 @@
   <div class="main">
 
     <div class="info">
-      <div class="area-name" id="area-name">🎡 Mariambini</div>
       <div class="presenti-block">
         <div class="presenti-label">Presenti ora</div>
         <div class="presenti-number" id="presenti">–</div>
       </div>
-      <div class="stats-row">
-        <div class="stat-chip ins"><span class="val" id="ins">–</span><span class="lbl">Entrati</span></div>
-        <div class="stat-chip outs"><span class="val" id="outs">–</span><span class="lbl">Usciti</span></div>
+      <div class="stats-col">
+        <div class="stat-chip ins"><span class="lbl">Entrati</span><span class="val" id="ins">–</span></div>
+        <div class="stat-chip outs"><span class="lbl">Usciti</span><span class="val" id="outs">–</span></div>
       </div>
-      <div class="last-update" id="last-update"></div>
     </div>
 
     <div class="varco-selector show" id="varco-selector">
@@ -328,6 +304,7 @@
 
 </div>
 
+<div id="flash"></div>
 <div id="feedback-toast"></div>
 
 <% if (user.role === 'admin') { %>
@@ -377,6 +354,16 @@
     if (savedVarco === 'Varco Bisarnella' || savedVarco === 'Varco Vanvere') varcoAttivo.mariambini = savedVarco;
   } catch (e) {}
 
+  let wakeLock = null;
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      }
+    } catch (e) {}
+  }
+
   function selectVarco(varco) {
     varcoAttivo.mariambini = varco;
     try { localStorage.setItem('contatore.varco', varco); } catch (e) {}
@@ -391,7 +378,6 @@
     currentArea = area;
     try { localStorage.setItem('contatore.area', area); } catch (e) {}
     document.querySelectorAll('.area-tab').forEach(b => b.classList.toggle('active', b.dataset.area === area));
-    document.getElementById('area-name').textContent = AREAS[area].emoji + ' ' + AREAS[area].name;
     document.getElementById('varco-selector').classList.toggle('show', AREAS[area].hasVarchi);
     updateUI(area, false);
   }
@@ -405,13 +391,22 @@
     tap(area, direction, gate);
   }
 
+  function flashScreen(direction) {
+    const f = document.getElementById('flash');
+    f.className = '';
+    void f.offsetWidth;
+    f.className = direction === 'IN' ? 'flash-in' : 'flash-out';
+  }
+
   function tap(area, direction, gate) {
     if (tapping) return;
     tapping = true;
     setTimeout(() => { tapping = false; }, 300);
     if (!gate) gate = 'Ingresso';
 
+    requestWakeLock();
     if (navigator.vibrate) navigator.vibrate(direction === 'IN' ? 25 : [15, 30, 15]);
+    flashScreen(direction);
     const btn = document.getElementById(direction === 'IN' ? 'btn-in' : 'btn-out');
     btn.classList.add('pressed');
     setTimeout(() => btn.classList.remove('pressed'), 150);
@@ -477,16 +472,12 @@
       .then(r => r.json())
       .then(data => {
         Object.keys(state).forEach(area => {
-          if (data.areas[area]) {
-            state[area] = data.areas[area];
-          } else {
-            state[area] = { ins: 0, outs: 0, presenti: 0 };
-          }
+          state[area] = data.areas[area] ? data.areas[area] : { ins: 0, outs: 0, presenti: 0 };
           updateUI(area, false);
         });
         const now = new Date();
         document.getElementById('last-update').textContent =
-          'Aggiornato alle ' + now.toLocaleTimeString('it-IT', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+          now.toLocaleTimeString('it-IT', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
         hideError();
       })
       .catch(() => showError());
@@ -529,8 +520,11 @@
   });
   selectArea(currentArea);
   refreshLive();
+  requestWakeLock();
   setInterval(refreshLive, 20000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLive(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { requestWakeLock(); refreshLive(); }
+  });
 </script>
 </body>
 </html>
