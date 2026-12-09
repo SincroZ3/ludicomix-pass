@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LUDOTECA</title>
+<meta name="description" content="Banco prestiti per gli eventi delle Pedine Vaganti.">
+<link rel="stylesheet" href="style.css">
+<script defer src="reports.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="shell top">
+<a class="brand" href="#banco"><span class="logo" aria-hidden="true">⚄</span> Ludosteria</a>
+<nav class="section-nav" aria-label="Sezioni di LUDOTECA">
+<a href="#banco" aria-current="page" aria-label="Gestione prestiti" title="Gestione prestiti"><span aria-hidden="true">⇄</span></a>
+<a href="#ludoteca" aria-label="Libreria giochi" title="Libreria giochi"><span aria-hidden="true">▦</span></a>
+<a href="#registro" aria-label="Statistiche e backup" title="Statistiche e backup"><span aria-hidden="true">▥</span></a>
+</nav>
+</div></header>
+<main class="shell">
+<div id="banco" class="section-page">
+<div class="metrics" id="metrics"></div>
+<div class="desk">
+<section class="panel"><h2>Nuovo prestito</h2>
+<form id="loan"><label>Gioco disponibile<select name="game" required></select></label>
+<div class="pair"><label>Nome<input name="first" required maxlength="80" autocomplete="off"></label><label>Cognome<input name="last" required maxlength="80" autocomplete="off"></label></div>
+<button>Registra prestito</button></form></section>
+<section class="panel"><div class="section-head"><h2>Prestiti in corso</h2><span class="pill" id="active-count"></span></div><div id="active"></div></section>
+</div>
+<section class="panel section" aria-labelledby="loan-catalog-title">
+<h2 id="loan-catalog-title">Giochi disponibili</h2>
+<label class="filters">Cerca un gioco da prestare<input id="loan-search" type="search" placeholder="Titolo, autore, genere o proprietario" aria-controls="loan-games"></label>
+<details class="loan-options">
+<summary>Filtri, ordinamento e vista</summary>
+<div class="filters extra-filters">
+<label>Proprietario<select id="loan-owner"><option value="">Tutti i proprietari</option></select></label>
+<label>Autore<input id="loan-author" type="search"></label>
+<label>Numero di giocatori<input id="loan-players" type="number" min="1"></label>
+<label>Durata massima (minuti)<input id="loan-time" type="number" min="1"></label>
+<label>Età del giocatore più giovane<input id="loan-age" type="number" min="0"></label>
+<label>Ordina per<select id="loan-sort">
+<option value="title">Titolo (A–Z)</option>
+<option value="added-desc">Inserimento · ultimi aggiunti</option>
+<option value="added-asc">Inserimento · primi aggiunti</option>
+<option value="year-desc">Pubblicazione · dal più recente</option>
+<option value="year-asc">Pubblicazione · dal più vecchio</option>
+</select></label>
+<label>Visualizzazione<select id="loan-view"><option value="list">Elenco compatto</option><option value="grid">Griglia</option></select></label>
+</div>
+<button type="button" class="secondary" id="loan-reset">Azzera filtri</button>
+</details>
+<ul id="loan-games" class="loan-games"></ul>
+<p id="loan-games-empty" class="empty" role="status" hidden></p>
+</section>
+</div>
+<section class="panel section section-page" id="ludoteca" hidden><div class="section-head"><h2>Libreria giochi</h2><div class="actions"><button class="secondary" id="bgg-open">Catalogo BGG</button><button id="add">＋ Aggiungi gioco</button></div></div>
+<div class="pair filters"><label>Cerca gioco<input id="filter" type="search" placeholder="Titolo, autore, genere…"></label><label>Disponibilità<select id="availability"><option value="">Tutti i giochi</option><option value="free">Disponibili</option><option value="busy">In prestito</option></select></label></div>
+<div class="filters extra-filters">
+<label>Proprietario<select id="owner-filter"><option value="">Tutti i proprietari</option></select></label>
+<label>Autore<input type="search" id="author-filter" placeholder="Nome dell’autore"></label>
+<label>Numero di giocatori<input type="number" min="1" id="players-filter" placeholder="Es. 4"></label>
+<label>Durata massima (minuti)<input type="number" min="1" id="time-filter" placeholder="Es. 45"></label>
+<label>Età del giocatore più giovane<input type="number" min="0" id="age-filter" placeholder="Es. 8"></label>
+</div><div class="actions"><button type="button" class="secondary" id="reset-filters">Azzera filtri</button><label class="catalog-view">Visualizzazione<select id="catalog-view"><option value="cards">Schede</option><option value="list">Elenco compatto</option><option value="dense">Elenco essenziale</option></select></label><label class="catalog-view">Ordina per<select id="catalog-sort">
+<option value="title">Titolo (A–Z)</option>
+<option value="added-desc">Inserimento · ultimi aggiunti</option>
+<option value="added-asc">Inserimento · primi aggiunti</option>
+<option value="year-desc">Pubblicazione · dal più recente</option>
+<option value="year-asc">Pubblicazione · dal più vecchio</option>
+</select></label></div><p class="muted filter-help">I filtri per autore, giocatori, durata ed età usano i dati presenti nelle schede dei giochi.</p><div id="games" class="cards"></div></section>
+<section class="panel section section-page" id="registro" hidden><div class="section-head"><h2>Registro e statistiche</h2><div class="actions"><label>Giorno <input type="date" id="day"></label><button type="button" class="secondary" id="pdf-day">Scarica PDF giornaliero</button><button type="button" class="secondary" id="pdf-stock">Scarica PDF ludoteca</button></div></div><div class="metrics compact" id="stats"></div><div id="ranking"></div><div class="table-wrap" id="log"></div>
+<h3 class="backup-heading">Importazione ed esportazione</h3>
+<div class="actions catalog-backup">
+<button type="button" class="secondary" id="catalog-export">Esporta catalogo JSON</button>
+<button type="button" class="secondary" id="catalog-import">Importa catalogo JSON</button>
+<input type="file" id="catalog-file" accept=".json,application/json" hidden>
+</div>
+</section>
+<footer>I dati sono salvati in questo browser. Usa lo stesso profilo per tutta la durata dell’evento.</footer>
+</main>
+<p id="message" role="status" hidden></p>
+<dialog id="game-dialog"><form id="game-form"><div class="section-head"><h2 id="game-heading">Aggiungi gioco</h2><button type="button" class="secondary close" aria-label="Chiudi">×</button></div>
+<label>Titolo<input name="title" required maxlength="200"></label><label>Genere<input name="genre" maxlength="160" placeholder="Es. cooperativo, party game"></label>
+<div class="pair"><label>Giocatori min.<input type="number" min="1" max="999" name="min"></label><label>Giocatori max.<input type="number" min="1" max="999" name="max"></label><label>Età minima<input type="number" min="0" max="120" name="age"></label><label>Durata (minuti)<input type="number" min="1" max="9999" name="minutes"></label></div>
+<div class="pair"><label>Autore<input name="author" maxlength="250"></label><label>Editore<input name="publisher" maxlength="500"></label></div>
+<div class="pair"><label>ID BoardGameGeek<input name="bggId" inputmode="numeric" pattern="[1-9][0-9]{0,8}" placeholder="Facoltativo"></label><button type="button" class="secondary" id="bgg-fill">Compila da BGG</button></div>
+<label>Oppure importa i dettagli da XML BGG<input id="bgg-game-xml" type="file" accept=".xml,text/xml,application/xml"></label>
+<label>Proprietario<input name="owner" maxlength="160" value="Pedine Vaganti" required></label>
+<label>Chi può spiegarlo?<textarea name="explainer" rows="2" maxlength="500" placeholder="Nomi o note per il banco"></textarea></label>
+<label>Anno di pubblicazione<input type="number" step="1" name="year"></label>
+<label>Copie<input type="number" name="copies" min="1" max="999" required value="1"></label>
+<label>Indirizzo immagine (HTTPS)<input type="url" name="image" pattern="https://.+" placeholder="https://…"></label><label>Oppure carica un’immagine<input type="file" name="upload" accept="image/png,image/jpeg,image/webp,image/gif"></label><button>Salva gioco</button></form></dialog>
+<dialog id="document-dialog" aria-labelledby="document-question" aria-describedby="document-game document-person">
+<form method="dialog" id="document-form">
+<h2 id="document-question"></h2>
+<p id="document-game"></p>
+<p id="document-person" class="document-person"></p>
+<div class="actions">
+<button type="submit" class="secondary" value="cancel" autofocus>Annulla</button>
+<button type="submit" id="document-confirm" value="confirmed"></button>
+</div>
+</form>
+</dialog>
+<dialog id="remove-dialog" aria-labelledby="remove-title" aria-describedby="remove-description">
+<form id="remove-form">
+<div class="section-head"><h2 id="remove-title">Elimina gioco</h2></div>
+<p id="remove-description"></p>
+<div class="actions"><button type="button" class="secondary close" autofocus>Annulla</button><button type="submit">Elimina dal catalogo</button></div>
+</form>
+</dialog>
+<dialog id="bgg-dialog"><div class="section-head"><h2>Catalogo BoardGameGeek</h2><button type="button" class="secondary close" aria-label="Chiudi">×</button></div>
+<p>Cerca nel catalogo BGG e seleziona i titoli da aggiungere ai giochi prestabili.</p>
+<label>Cerca nel catalogo<input id="bgg-query" type="search" placeholder="Titolo o ID BGG" disabled></label>
+<details><summary>Importa un altro CSV</summary><label>File della collezione o del catalogo BGG<input type="file" id="bgg-file" accept=".csv,text/csv"></label><button class="secondary" id="bgg-default">Torna al catalogo completo</button></details>
+<details><summary>Carica dettagli BGG da XML</summary><label>File XML dei titoli selezionati<input type="file" id="bgg-xml" accept=".xml,text/xml,application/xml"></label><p id="bgg-xml-info" aria-live="polite"></p></details>
+<p id="bgg-info" aria-live="polite"></p><div id="bgg-list"></div><button id="bgg-import" disabled>Aggiungi alla ludoteca</button></dialog>
+</body></html>

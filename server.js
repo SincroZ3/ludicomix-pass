@@ -40,6 +40,7 @@ const registerLogistica      = require('./routes/logistica');
 const registerAreaPersonale  = require('./routes/area-personale');
 const registerAiAssistant    = require('./routes/ai-assistant');
 const registerUiExtras       = require('./routes/ui-extras');
+const registerLudosteria     = require('./routes/ludosteria');
 
 // ── DB helpers ───────────────────────────────────────────────────────────────────
 const dbAll = promisify(db.all.bind(db));
@@ -305,6 +306,7 @@ app.use((req, res, next) => {
   const u = req.session.user;
   res.locals.canAccessPersonalArea = !!u && !['viewer','scanner'].includes(u.role) &&
     (u.role !== 'custom' || hasPerm(u, 'personal_area.access'));
+  res.locals.canAccessLudosteria = !!u && hasRole(u, ROLES.ADMIN, ROLES.ORGANIZER, ROLES.OPERATOR, ROLES.ACCOUNTANT);
   res.locals.canAccessAccounting = !!u && (u.role === 'admin' || u.role === 'accountant');
   next();
 });
@@ -418,6 +420,7 @@ registerLogistica     (app, db, middlewares);
 registerAreaPersonale (app, db, middlewares);
 registerAiAssistant   (app, db, { requireAuth });
 registerUiExtras     (app, db, middlewares);
+registerLudosteria   (app, db, middlewares);
 
 // ── Auth routes ─────────────────────────────────────────────────────────────────
 app.get('/', (req, res) => res.redirect(req.session.user ? '/home' : '/login'));
