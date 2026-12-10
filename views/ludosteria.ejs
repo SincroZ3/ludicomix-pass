@@ -1,7 +1,7 @@
 <%- include('partials/header') %>
 <nav class="breadcrumb-bar">Sei in: <a href="/home">Home</a> <span class="sep">&rsaquo;</span> <strong>Ludosteria</strong></nav>
 <h1 class="page-title">&#127922; Ludosteria</h1>
-<link rel="stylesheet" href="/ludosteria/style.css?v=5">
+<link rel="stylesheet" href="/ludosteria/style.css?v=6">
 <div class="lds" id="lds">
 <div class="lds-bar">
 <nav class="section-nav" aria-label="Sezioni di Ludosteria">
@@ -17,6 +17,7 @@
 <div class="desk">
 <section class="panel"><h2>Nuovo prestito</h2>
 <form id="loan"><label>Gioco disponibile<select name="game" required></select></label>
+<label id="loan-other-label" hidden>Nome gioco<input name="other" maxlength="200" autocomplete="off" placeholder="Es. gioco non ancora in elenco"></label>
 <div class="pair"><label>Nome<input name="first" required maxlength="80" autocomplete="off"></label><label>Cognome<input name="last" required maxlength="80" autocomplete="off"></label></div>
 <button>Registra prestito</button></form></section>
 <section class="panel"><div class="section-head"><h2>Prestiti in corso</h2><span class="pill" id="active-count"></span></div><div id="active"></div></section>
@@ -112,5 +113,5 @@
 <p id="bgg-info" aria-live="polite"></p><div id="bgg-list"></div><button id="bgg-import" disabled>Aggiungi alla ludoteca</button></dialog>
 </div>
 <script defer src="/ludosteria/reports.js?v=2"></script>
-<script defer src="/ludosteria/app.js?v=2"></script>
+<script defer src="/ludosteria/app.js?v=3"></script>
 <%- include('partials/footer') %>

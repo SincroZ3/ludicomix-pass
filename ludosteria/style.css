@@ -166,7 +166,5 @@ body:has(.lds){
     repeating-linear-gradient(0deg,var(--check-red) 0 var(--check-size),transparent var(--check-size) calc(2 * var(--check-size))),
     repeating-linear-gradient(90deg,var(--check-red) 0 var(--check-size),transparent var(--check-size) calc(2 * var(--check-size)));
 }
-body[data-section="ludoteca"]:has(.lds){--check-size:15px;--check-red:#b6252554}
-body[data-section="registro"]:has(.lds){--check-size:32px;--check-red:#8e222264}
 body:has(.lds) .breadcrumb-bar{display:inline-block;background:rgba(255,255,255,.9);border-radius:999px;padding:.25rem .9rem}
 body:has(.lds) .page-title{display:inline-block;background:rgba(255,255,255,.9);border-radius:999px;padding:.2rem 1rem;margin-top:.75rem}

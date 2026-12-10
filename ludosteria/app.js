@@ -456,7 +456,7 @@ function focusLoan(id) {
     history.pushState(null,'','#banco');
     showSection('#banco');
   }
-  if (!loan.elements.game.options[1]) {
+  if (!loan.elements.game.options[1] || loan.elements.game.options[1].value === OTHER_ID) {
     $('#loan-search').focus();
     return;
   }
@@ -518,6 +518,17 @@ $('#loan-reset').onclick = () => {
   renderLoanCatalog();
 };
 
+const OTHER_ID = '__altro__';
+function toggleOther() {
+  const other = loan.elements.game.value === OTHER_ID;
+  $('#loan-other-label').hidden = !other;
+  loan.elements.other.required = other;
+  if (!other) loan.elements.other.value = '';
+}
+loan.elements.game.onchange = () => {
+  toggleOther();
+  if (loan.elements.game.value === OTHER_ID) loan.elements.other.focus({preventScroll:true});
+};
 function render() {
   const active = state.loans.filter(item => !item.inAt).sort((a,b) => b.outAt.localeCompare(a.outAt));
   const todayCount = state.loans.filter(item => dateKey.format(new Date(item.outAt)) === dateKey.format()).length;
@@ -528,13 +539,13 @@ function render() {
   const available = state.games.filter(game => free(game) > 0).sort((a,b) => a.title.localeCompare(b.title,'it'));
   const prompt = new Option(available.length ? 'Seleziona un gioco' : 'Nessun gioco disponibile','');
   prompt.disabled = true;
-  select.replaceChildren(prompt,...available.map(game => new Option(game.title + ' · ' + free(game) + ' disponibili',game.id)));
-  select.value = available.some(game => game.id === previous) ? previous : '';
-  loan.querySelector('button').disabled = !available.length;
+  select.replaceChildren(prompt,...available.map(game => new Option(game.title + ' · ' + free(game) + ' disponibili',game.id)),new Option('Non categorizzato - altro',OTHER_ID));
+  select.value = previous === OTHER_ID || available.some(game => game.id === previous) ? previous : '';
+  toggleOther();
   $('#active').replaceChildren(...active.map(item => {
     const row = el('div',undefined,'row');
     const info = el('div');
-    info.append(el('h3',item.title),el('small',item.first + ' ' + item.last + ' · ' + time.format(new Date(item.outAt))));
+    info.append(el('h3',item.title),el('small',item.first + ' ' + item.last + ' · ' + time.format(new Date(item.outAt)) + (item.gameId === OTHER_ID ? ' · non in elenco' : '')));
     row.append(info, button('Registra rientro', async () => {
       try {
         if (!await confirmDocument(item,true)) return;
@@ -562,9 +573,10 @@ function dailyReport(day) {
   const totals = [['Prestiti',out.length],['Rientri',returned.length],['Persone servite',unique.size],['Durata media rientri',durations.length ? Math.round(durations.reduce((a,b) => a+b,0)/durations.length/60000) + ' min' : '—']];
   const counts = new Map();
   out.forEach(item => {
-    const group = counts.get(item.gameId) || {title:item.title,count:0};
+    const key = item.gameId === OTHER_ID ? OTHER_ID + item.title.trim().toLowerCase() : item.gameId;
+    const group = counts.get(key) || {title:item.title,count:0};
     group.count++;
-    counts.set(item.gameId,group);
+    counts.set(key,group);
   });
   const leaders = [...counts.values()].sort((a,b) => b.count-a.count || a.title.localeCompare(b.title,'it')).slice(0,5);
   const entries = [...out.map(item => [item,item.outAt,'Prestito']),...returned.map(item => [item,item.inAt,'Rientro'])].sort((a,b) => b[1].localeCompare(a[1]));
@@ -593,15 +605,26 @@ loan.onsubmit = async event => {
   try {
     requireValue(first && last,'Inserisci nome e cognome.');
     const gameId = fields.get('game');
-    const chosen = state.games.find(game => game.id === gameId);
-    requireValue(chosen && free(chosen) > 0,'Il gioco non ha copie disponibili.');
-    if (!await confirmDocument({title:chosen.title,first,last})) return;
-    await change(data => {
-      const game = data.games.find(item => item.id === gameId);
-      requireValue(game && free(game,data) > 0,'Il gioco non ha copie disponibili.');
-      data.loans.push({id:crypto.randomUUID(),gameId:game.id,title:game.title,first,last,outAt:new Date().toISOString(),inAt:null});
-    });
+    if (gameId === OTHER_ID) {
+      const name = fields.get('other').trim();
+      requireValue(name,'Inserisci il nome del gioco.');
+      if (!await confirmDocument({title:name,first,last})) return;
+      await change(data => {
+        data.loans.push({id:crypto.randomUUID(),gameId:OTHER_ID,title:name,uncategorized:true,first,last,outAt:new Date().toISOString(),inAt:null});
+      });
+    } else {
+      const chosen = state.games.find(game => game.id === gameId);
+      requireValue(chosen && free(chosen) > 0,'Il gioco non ha copie disponibili.');
+      if (!await confirmDocument({title:chosen.title,first,last})) return;
+      await change(data => {
+        const game = data.games.find(item => item.id === gameId);
+        requireValue(game && free(game,data) > 0,'Il gioco non ha copie disponibili.');
+        data.loans.push({id:crypto.randomUUID(),gameId:game.id,title:game.title,first,last,outAt:new Date().toISOString(),inAt:null});
+      });
+    }
     loan.reset();
+    loan.elements.game.value = '';
+    toggleOther();
     notify('Prestito registrato.');
   } catch (error) { notify(error.message); }
 };

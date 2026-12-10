@@ -55,6 +55,9 @@ function str(value, max, label, required) {
   return value;
 }
 
+// Identificativo riservato ai prestiti di giochi non ancora inseriti nell'elenco
+const OTHER_ID = '__altro__';
+
 function cleanId(id) {
   if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new HttpError(400, 'Identificativo non valido.');
   return id;
@@ -193,15 +196,23 @@ module.exports = function registerLudosteria(app, db, mw) {
         const old = loans.get(id);
         if (!old) {
           const raw = op.data || {};
-          const game = games.get(cleanId(raw.gameId));
-          if (!game || game.deleted) throw new HttpError(409, 'Il gioco non esiste più.');
-          if (game.copies - active(game.id) <= 0) throw new HttpError(409, 'Il gioco non ha copie disponibili.');
+          let gameId, title, other = false;
+          if (raw.gameId === OTHER_ID) {
+            // Gioco fisicamente presente ma non ancora in elenco: nessun controllo sulle copie
+            gameId = OTHER_ID; title = str(raw.title, 200, 'nome del gioco', true); other = true;
+          } else {
+            const game = games.get(cleanId(raw.gameId));
+            if (!game || game.deleted) throw new HttpError(409, 'Il gioco non esiste più.');
+            if (game.copies - active(game.id) <= 0) throw new HttpError(409, 'Il gioco non ha copie disponibili.');
+            gameId = game.id; title = game.data.title;
+          }
           const loan = {
-            id, gameId: game.id, title: game.data.title,
+            id, gameId, title,
             first: str(raw.first, 80, 'nome', true), last: str(raw.last, 80, 'cognome', true),
             outAt: stamp, inAt: null, outBy: who,
           };
-          const rec = { id, gameId: game.id, inAt: null, data: loan };
+          if (other) loan.uncategorized = true;
+          const rec = { id, gameId, inAt: null, data: loan };
           loans.set(id, rec);
           writes.loans.set(id, rec);
           log.push('Prestito: ' + loan.title + ' a ' + loan.first + ' ' + loan.last);
