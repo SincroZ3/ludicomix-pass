@@ -1,25 +1,17 @@
-<!doctype html>
-<html lang="it">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LUDOTECA</title>
-<meta name="description" content="Banco prestiti per gli eventi delle Pedine Vaganti.">
-<link rel="stylesheet" href="style.css">
-<script defer src="reports.js"></script>
-<script defer src="app.js"></script>
-</head>
-<body>
-<header><div class="shell top">
-<a class="brand" href="#banco"><span class="logo" aria-hidden="true">⚄</span> Ludosteria</a>
-<span id="sync-status" class="sync-status" role="status" data-state="ok">…</span>
-<nav class="section-nav" aria-label="Sezioni di LUDOTECA">
-<a href="#banco" aria-current="page" aria-label="Gestione prestiti" title="Gestione prestiti"><span aria-hidden="true">⇄</span></a>
-<a href="#ludoteca" aria-label="Libreria giochi" title="Libreria giochi"><span aria-hidden="true">▦</span></a>
-<a href="#registro" aria-label="Statistiche e backup" title="Statistiche e backup"><span aria-hidden="true">▥</span></a>
+<%- include('partials/header') %>
+<nav class="breadcrumb-bar">Sei in: <a href="/home">Home</a> <span class="sep">&rsaquo;</span> <strong>Ludosteria</strong></nav>
+<h1 class="page-title">&#127922; Ludosteria</h1>
+<link rel="stylesheet" href="/ludosteria/style.css?v=5">
+<div class="lds" id="lds">
+<div class="lds-bar">
+<nav class="section-nav" aria-label="Sezioni di Ludosteria">
+<a href="#banco" aria-current="page" title="Gestione prestiti"><span class="ico" aria-hidden="true">&#8644;</span><span class="lbl">Prestiti</span></a>
+<a href="#ludoteca" title="Libreria giochi"><span class="ico" aria-hidden="true">&#9638;</span><span class="lbl">Libreria</span></a>
+<a href="#registro" title="Statistiche e backup"><span class="ico" aria-hidden="true">&#9637;</span><span class="lbl">Registro</span></a>
 </nav>
-</div></header>
+<span id="sync-status" class="sync-status" role="status" data-state="ok">&hellip;</span>
+</div>
 <div id="net-banner" class="net-banner" role="status" hidden></div>
-<main class="shell">
 <div id="banco" class="section-page">
 <div class="metrics" id="metrics"></div>
 <div class="desk">
@@ -80,8 +72,7 @@
 <input type="file" id="catalog-file" accept=".json,application/json" hidden>
 </div>
 </section>
-<footer>I dati sono salvati nel database del portale Ludicomix e condivisi fra tutte le postazioni.</footer>
-</main>
+<p class="lds-foot">I dati sono salvati nel database del portale Ludicomix e condivisi fra tutte le postazioni.</p>
 <aside id="net-sheet" class="net-sheet" role="status" aria-live="polite" hidden><div class="sheet-head"><strong id="sheet-title"></strong><button type="button" class="secondary" id="sheet-close">Chiudi</button></div><div id="sheet-body" class="sheet-body"></div></aside>
 <p id="message" role="status" hidden></p>
 <dialog id="game-dialog"><form id="game-form"><div class="section-head"><h2 id="game-heading">Aggiungi gioco</h2><button type="button" class="secondary close" aria-label="Chiudi">×</button></div>
@@ -119,4 +110,7 @@
 <details><summary>Importa un altro CSV</summary><label>File della collezione o del catalogo BGG<input type="file" id="bgg-file" accept=".csv,text/csv"></label><button class="secondary" id="bgg-default">Torna al catalogo completo</button></details>
 <details><summary>Carica dettagli BGG da XML</summary><label>File XML dei titoli selezionati<input type="file" id="bgg-xml" accept=".xml,text/xml,application/xml"></label><p id="bgg-xml-info" aria-live="polite"></p></details>
 <p id="bgg-info" aria-live="polite"></p><div id="bgg-list"></div><button id="bgg-import" disabled>Aggiungi alla ludoteca</button></dialog>
-</body></html>
+</div>
+<script defer src="/ludosteria/reports.js?v=2"></script>
+<script defer src="/ludosteria/app.js?v=2"></script>
+<%- include('partials/footer') %>

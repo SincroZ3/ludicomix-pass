@@ -1,8 +1,8 @@
 /* Service worker di Ludosteria: permette di riaprire la pagina anche senza rete.
  * Strategia "prima la rete": con la rete si usa sempre la versione aggiornata, senza rete l'ultima salvata.
  * Le chiamate /api/ non passano mai dalla cache, e le risposte di login/reindirizzamento non vengono salvate. */
-const CACHE = 'ludosteria-v1';
-const FILES = ['./', 'index.html', 'app.js', 'reports.js', 'style.css'];
+const CACHE = 'ludosteria-v2';
+const FILES = ['./', 'app.js', 'reports.js', 'style.css'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()).catch(() => self.skipWaiting()));

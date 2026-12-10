@@ -15,9 +15,11 @@ La cartella NON sta in `public/` apposta: `public/` è servita prima del control
   Un pannello avvisa quando si va offline e, al ritorno, riepiloga cosa è stato inviato, cosa è stato rifiutato
   dal server (es. ultima copia già prestata altrove) e cosa è successo dalle altre postazioni.
 - `sw.js` (nuovo): service worker che permette di riaprire la pagina anche senza rete (prima la rete, poi la copia salvata).
-- `index.html`: indicatore di sincronizzazione, pulsanti "Backup completo" e
+- Pagina: non c'è più `index.html` statico; l'interfaccia è la vista `views/ludosteria.ejs`, che usa intestazione,
+  menu e piè di pagina del portale. Contiene l'indicatore di sincronizzazione, il pulsante "Backup completo" e
   "Importa dati salvati in questo browser" (migrazione una tantum dal vecchio localStorage).
-- `style.css`: stile dell'indicatore e dei link-pulsante.
+- `style.css`: stile riscritto con i colori e i componenti del portale (schede, pulsanti gialli, tabelle blu);
+  tutte le regole sono limitate al contenitore `.lds`, quindi non interferiscono con il resto del portale.
 - `reports.js`: invariato.
 
 ## Opzionale

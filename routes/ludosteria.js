@@ -9,7 +9,7 @@
  *
  * Route (tutte dietro requireAuth + requireNotViewer):
  *   GET  /ludosteria                -> redirect a /ludosteria/
- *   GET  /ludosteria/               -> app (index.html) e file statici
+ *   GET  /ludosteria/               -> app (vista views/ludosteria.ejs) e file statici
  *   GET  /ludosteria/api/state      -> ?since=<rev>  variazioni dalla revisione indicata (0 = tutto)
  *   POST /ludosteria/api/commit     -> { ops:[{t:'game'|'loan', op:'put'|'del', id, data}] }
  *   POST /ludosteria/api/import     -> importa dati dal localStorage di un browser (admin/organizer)
@@ -372,9 +372,17 @@ module.exports = function registerLudosteria(app, db, mw) {
     }
   });
 
-  // File statici dell'app. express.static aggiunge da solo il redirect /ludosteria -> /ludosteria/
+  // Pagina dell'app: vista del portale (intestazione, menu, stile). Il redirect garantisce che
+  // gli indirizzi relativi (api/..., sw.js) partano sempre da /ludosteria/
+  router.get('/', (req, res) => {
+    if (!req.originalUrl.split('?')[0].endsWith('/')) return res.redirect(301, '/ludosteria/');
+    res.set('Cache-Control', 'no-cache');
+    res.render('ludosteria');
+  });
+
+  // File statici dell'app (script, stile, service worker)
   router.use(express.static(STATIC_DIR, {
-    index: 'index.html',
+    index: false,
     dotfiles: 'ignore',
     setHeaders: (res, filePath) => {
       res.set('Cache-Control', 'no-cache');
