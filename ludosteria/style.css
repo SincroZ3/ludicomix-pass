@@ -123,3 +123,9 @@ main > footer {
   background:var(--paper);
 }
 .loan-grid .cover,.loan-grid .placeholder {width:100%;height:clamp(100px,17vw,160px);flex:none}
+
+/* Integrazione portale: stato di sincronizzazione e link-bottone */
+.sync-status{margin-left:auto;font-size:.8rem;font-weight:700;padding:4px 10px;border-radius:999px;background:#2b3d5c;color:#d7f79c;white-space:nowrap}
+.sync-status[data-state="error"]{background:#7a2d1e;color:#ffe3d6}
+a.button{display:inline-flex;align-items:center;min-height:43px;padding:8px 14px;border-radius:9px;font-weight:700;text-decoration:none;border:1px solid transparent}
+a.button.secondary{color:var(--accent);background:var(--soft)}

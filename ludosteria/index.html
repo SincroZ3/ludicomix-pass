@@ -11,6 +11,7 @@
 <body>
 <header><div class="shell top">
 <a class="brand" href="#banco"><span class="logo" aria-hidden="true">⚄</span> Ludosteria</a>
+<span id="sync-status" class="sync-status" role="status" data-state="ok">Sincronizzazione…</span>
 <nav class="section-nav" aria-label="Sezioni di LUDOTECA">
 <a href="#banco" aria-current="page" aria-label="Gestione prestiti" title="Gestione prestiti"><span aria-hidden="true">⇄</span></a>
 <a href="#ludoteca" aria-label="Libreria giochi" title="Libreria giochi"><span aria-hidden="true">▦</span></a>
@@ -73,10 +74,12 @@
 <div class="actions catalog-backup">
 <button type="button" class="secondary" id="catalog-export">Esporta catalogo JSON</button>
 <button type="button" class="secondary" id="catalog-import">Importa catalogo JSON</button>
+<a class="button secondary" id="full-backup" href="api/export" download>Backup completo (catalogo e prestiti)</a>
+<button type="button" class="secondary" id="legacy-import" hidden>Importa dati salvati in questo browser</button>
 <input type="file" id="catalog-file" accept=".json,application/json" hidden>
 </div>
 </section>
-<footer>I dati sono salvati in questo browser. Usa lo stesso profilo per tutta la durata dell’evento.</footer>
+<footer>I dati sono salvati nel database del portale Ludicomix e condivisi fra tutte le postazioni.</footer>
 </main>
 <p id="message" role="status" hidden></p>
 <dialog id="game-dialog"><form id="game-form"><div class="section-head"><h2 id="game-heading">Aggiungi gioco</h2><button type="button" class="secondary close" aria-label="Chiudi">×</button></div>

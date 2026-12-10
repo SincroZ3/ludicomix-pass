@@ -1,11 +1,54 @@
 'use strict';
 const $ = selector => document.querySelector(selector);
-const key = 'pedine-vaganti-ludoteca-v1';
+const key = 'pedine-vaganti-ludoteca-v1'; // chiave del vecchio localStorage (usata solo per l'importazione e le preferenze di vista)
 const zone = 'Europe/Rome';
 const dateKey = new Intl.DateTimeFormat('sv-SE', {timeZone: zone});
 const time = new Intl.DateTimeFormat('it-IT', {timeZone: zone,dateStyle:'short',timeStyle:'medium'});
-const load = () => JSON.parse(localStorage.getItem(key) || '{"games":[],"loans":[]}');
-let state = load();
+// ── Dati condivisi (portale Ludicomix) ─────────────────────────────────────────────
+// Catalogo e prestiti non stanno più nel localStorage del browser ma nel database del portale,
+// così tutte le postazioni vedono gli stessi dati. `state` è la copia locale, tenuta aggiornata
+// con una sincronizzazione periodica; le modifiche passano da change() e vengono controllate dal server.
+const base = location.pathname.replace(/[^/]*$/,'');
+let state = {games:[],loans:[]};
+let rev = 0, synced = false;
+const load = () => structuredClone(state);
+async function api(path,payload) {
+  let response;
+  try {
+    response = await fetch(base + 'api/' + path,payload === undefined ? {cache:'no-store'} : {method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)});
+  } catch { throw new Error('Connessione assente: operazione non registrata.'); }
+  if (response.status === 401 || response.redirected) throw new Error('Sessione scaduta: accedi di nuovo al portale.');
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(data.error || 'Errore del server (' + response.status + ').'),{status:response.status});
+  return data;
+}
+function applyDelta(data) {
+  if (!data.full && data.rev < rev) return false;
+  if (data.full) state = {games:[],loans:[]};
+  for (const [list,items] of [['games',data.games],['loans',data.loans]]) {
+    for (const item of items) {
+      const index = state[list].findIndex(entry => entry.id === item.id);
+      if (item.deleted) { if (index >= 0) state[list].splice(index,1); }
+      else if (index >= 0) state[list][index] = item.data;
+      else state[list].push(item.data);
+    }
+  }
+  rev = data.rev;
+  return data.full || data.games.length > 0 || data.loans.length > 0;
+}
+function setSync(ok,text) {
+  const badge = $('#sync-status');
+  if (!badge) return;
+  badge.dataset.state = ok ? 'ok' : 'error';
+  badge.textContent = text || (ok ? 'Sincronizzato' : 'Offline');
+}
+async function sync() {
+  try {
+    const changed = applyDelta(await api('state?since=' + rev));
+    setSync(true);
+    if (changed || !synced) { synced = true; render(); }
+  } catch (error) { setSync(false,error.message.startsWith('Sessione') ? 'Accedi di nuovo' : 'Offline'); }
+}
 let editId, oldImage, noticeTimer, formVersion = 0;
 const xmlDetails = new Map();
 let catalog = [], selected = new Set();
@@ -34,15 +77,36 @@ function notify(text) {
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => { message.hidden = true; }, 5000);
 }
+function diffState(before,next) {
+  const ops = [];
+  for (const [list,type] of [['games','game'],['loans','loan']]) {
+    const old = new Map(before[list].map(item => [item.id,JSON.stringify(item)]));
+    const seen = new Set();
+    for (const item of next[list]) {
+      seen.add(item.id);
+      if (old.get(item.id) !== JSON.stringify(item)) ops.push({t:type,op:'put',id:item.id,data:item});
+    }
+    for (const id of old.keys()) if (!seen.has(id)) ops.push({t:type,op:'del',id});
+  }
+  return ops;
+}
 function change(mutator) {
-  const commit = () => {
+  const commit = async () => {
+    await sync();
     const next = load();
     mutator(next);
-    localStorage.setItem(key, JSON.stringify(next));
-    state = next;
+    const ops = diffState(state,next);
+    if (!ops.length) return;
+    try {
+      applyDelta(await api('commit',{ops,since:rev}));
+    } catch (error) {
+      if (error.status) await sync();
+      throw error;
+    }
+    setSync(true);
     render();
   };
-  return navigator.locks ? navigator.locks.request(key, commit) : Promise.resolve().then(commit);
+  return navigator.locks ? navigator.locks.request(key,commit) : commit();
 }
 function free(game, data = state) {
   return game.copies - data.loans.filter(item => item.gameId === game.id && !item.inAt).length;
@@ -390,7 +454,7 @@ gameForm.onsubmit = async event => {
     });
     $('#game-dialog').close();
     notify('Gioco salvato.');
-  } catch (error) { notify(error.name === 'QuotaExceededError' ? 'Spazio esaurito in questo browser.' : error.message); }
+  } catch (error) { notify(error.message); }
   finally { submit.disabled = false; }
 };
 function csvRows(raw) {
@@ -698,13 +762,11 @@ $('#pdf-stock').onclick = () => {
   });
 };
 document.querySelectorAll('dialog .close').forEach(item => { item.onclick = () => item.closest('dialog').close(); });
-window.addEventListener('storage',event => {
-  if (event.key === key || event.key === null) {
-    state = load();
-    render();
-  }
-});
+setInterval(sync,5000);
+document.addEventListener('visibilitychange',() => { if (document.visibilityState === 'visible') sync(); });
+window.addEventListener('online',sync);
 render();
+sync();
 
 const catalogFormat = 'ludoteca-catalogo';
 const catalogFields = ['id','bggId','title','genre','author','publisher','owner','explainer','year','min','max','age','minutes','image'];
@@ -778,9 +840,34 @@ catalogFile.onchange = async () => {
     notify('Giochi aggiunti: ' + added + ' · Duplicati saltati: ' + (incoming.length-added));
   } catch (error) {
     const message = error instanceof SyntaxError ? 'Il file contiene JSON non valido.' : error.message;
-    notify(error.name === 'QuotaExceededError' ? 'Spazio esaurito in questo browser. Importazione annullata.' : message);
+    notify(message);
   } finally {
     catalogFile.value = '';
     trigger.disabled = false;
   }
+};
+
+// ── Importazione dei dati salvati nel vecchio localStorage di questo browser ───────────
+const legacyDone = key + '-importato';
+function legacyData() {
+  try {
+    const data = JSON.parse(localStorage.getItem(key) || 'null');
+    return data && (data.games?.length || data.loans?.length) ? data : null;
+  } catch { return null; }
+}
+const legacyButton = $('#legacy-import');
+if (legacyData() && !localStorage.getItem(legacyDone)) legacyButton.hidden = false;
+legacyButton.onclick = async () => {
+  const data = legacyData();
+  if (!data) return;
+  if (!confirm('Importare nel database condiviso ' + (data.games?.length || 0) + ' giochi e ' + (data.loans?.length || 0) + ' movimenti salvati in questo browser? I dati già presenti non vengono toccati.')) return;
+  legacyButton.disabled = true;
+  try {
+    const result = await api('import',{games:data.games || [],loans:data.loans || []});
+    localStorage.setItem(legacyDone,'1');
+    legacyButton.hidden = true;
+    await sync();
+    notify('Importati ' + result.games + ' giochi e ' + result.loans + ' movimenti · già presenti: ' + (result.skippedGames + result.skippedLoans) + (result.invalid ? ' · non validi: ' + result.invalid : ''));
+  } catch (error) { notify(error.status === 403 ? 'Solo amministratori e organizzatori possono importare.' : error.message); }
+  finally { legacyButton.disabled = false; }
 };
