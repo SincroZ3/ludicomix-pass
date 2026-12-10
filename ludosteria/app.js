@@ -488,9 +488,15 @@ function renderLoanCatalog() {
     && (!owner || gameOwner(game).toLocaleLowerCase('it') === owner)
     && satisfiesGame(game,filters));
   const results = $('#loan-games');
+  const ordered = orderGames(items,$('#loan-sort').value);
+  const flowMode = loanMode === 'flow';
+  $('#loan-flow').hidden = !flowMode || !items.length;
+  results.hidden = flowMode;
+  $('#loan-view').closest('label').hidden = flowMode;
+  if (flowMode) renderFlow(ordered);
   const grid = $('#loan-view').value === 'grid';
   results.classList.toggle('loan-grid',grid);
-  results.replaceChildren(...orderGames(items,$('#loan-sort').value).map(game => {
+  if (!flowMode) results.replaceChildren(...ordered.map(game => {
     const count = free(game);
     const row = el('li',undefined,'row');
     const info = el('div');
@@ -503,6 +509,7 @@ function renderLoanCatalog() {
     row.append(info,action);
     return row;
   }));
+  else results.replaceChildren();
   const empty = $('#loan-games-empty');
   empty.hidden = items.length > 0;
   const filtered = owner || filters.words.length || filters.authors.length || players || minutes || age;
@@ -510,6 +517,150 @@ function renderLoanCatalog() {
     ? 'Nessun gioco disponibile corrisponde ai filtri.'
     : 'Nessun gioco disponibile per il prestito.';
 }
+// ── Vista Coverflow dei giochi disponibili ───────────────────────────────────
+const modeKey = 'ludosteria-vista-prestiti';
+let loanMode = localStorage.getItem(modeKey) === 'list' ? 'list' : 'flow';
+let flowGames = [], flowIndex = 0, flowId = null;
+const flowStage = $('#flow-stage');
+function flowCover(game) {
+  const tile = el('div',undefined,'flow-cover');
+  if (game.image) {
+    const img = el('img');
+    img.alt = ''; img.draggable = false; img.referrerPolicy = 'no-referrer';
+    img.onerror = () => { img.remove(); tile.classList.add('no-image'); tile.append(el('span',game.title)); };
+    img.src = game.image;
+    tile.append(img);
+  } else { tile.classList.add('no-image'); tile.append(el('span',game.title)); }
+  return tile;
+}
+function layoutFlow(instant) {
+  const items = [...flowStage.children];
+  if (!items.length) return;
+  const width = items[0].offsetWidth || 160;
+  const gap = width * .62, step = width * .26;
+  items.forEach((item,i) => {
+    const d = i - flowIndex, a = Math.abs(d), side = Math.sign(d);
+    const far = a > 5;
+    item.hidden = far;
+    item.style.zIndex = String(100 - a);
+    item.style.opacity = a > 4 ? '0' : '1';
+    item.style.pointerEvents = far ? 'none' : '';
+    item.style.transition = instant ? 'none' : '';
+    item.style.transform = d === 0
+      ? 'translateX(0) translateZ(70px) rotateY(0deg)'
+      : 'translateX(' + (side * (gap + (a - 1) * step)) + 'px) translateZ(' + (-a * 30) + 'px) rotateY(' + (-side * 58) + 'deg)';
+    item.classList.toggle('current',d === 0);
+    item.tabIndex = -1;
+    item.setAttribute('aria-hidden',d === 0 ? 'false' : 'true');
+  });
+  const game = flowGames[flowIndex];
+  flowId = game?.id || null;
+  if (!game) return;
+  const count = free(game);
+  $('#flow-title').textContent = game.title;
+  $('#flow-details').textContent = [game.genre?.trim(),count + (count === 1 ? ' copia disponibile' : ' copie disponibili')].filter(Boolean).join(' · ');
+  $('#flow-count').textContent = (flowIndex + 1) + ' di ' + flowGames.length;
+  $('#flow-prev').disabled = flowIndex === 0;
+  $('#flow-next').disabled = flowIndex === flowGames.length - 1;
+  $('#flow-lend').setAttribute('aria-label','Presta ' + game.title);
+}
+function flowGo(index,instant) {
+  flowIndex = Math.max(0,Math.min(flowGames.length - 1,index));
+  layoutFlow(instant);
+}
+function renderFlow(games) {
+  const keep = games.findIndex(game => game.id === flowId);
+  flowGames = games;
+  flowIndex = keep >= 0 ? keep : Math.min(flowIndex,Math.max(0,games.length - 1));
+  flowStage.replaceChildren(...games.map((game,i) => {
+    const item = el('div',undefined,'flow-item');
+    item.setAttribute('role','img');
+    item.setAttribute('aria-label',game.title);
+    item.append(flowCover(game));
+    item.onclick = () => {
+      if (flowDragged) return;
+      if (i === flowIndex) focusLoan(game.id); else flowGo(i);
+    };
+    return item;
+  }));
+  layoutFlow(true);
+}
+let flowDragged = false, flowDrag = null;
+flowStage.onpointerdown = event => {
+  if (event.button > 0) return;
+  flowDrag = {x:event.clientX,start:flowIndex,id:event.pointerId};
+  flowDragged = false;
+};
+flowStage.onpointermove = event => {
+  if (!flowDrag) return;
+  const dx = event.clientX - flowDrag.x;
+  if (!flowDragged && Math.abs(dx) > 8) {
+    flowDragged = true;
+    try { flowStage.setPointerCapture(flowDrag.id); } catch { /* non essenziale */ }
+  }
+  if (flowDragged) flowGo(flowDrag.start - Math.round(dx / 55));
+};
+const endDrag = () => { flowDrag = null; setTimeout(() => { flowDragged = false; },0); };
+flowStage.onpointerup = endDrag;
+flowStage.onpointercancel = endDrag;
+flowStage.onkeydown = event => {
+  const keys = {ArrowLeft:flowIndex - 1,ArrowRight:flowIndex + 1,Home:0,End:flowGames.length - 1};
+  if (event.key in keys) { event.preventDefault(); flowGo(keys[event.key]); }
+  else if ((event.key === 'Enter' || event.key === ' ') && flowGames[flowIndex]) { event.preventDefault(); focusLoan(flowGames[flowIndex].id); }
+};
+$('#flow-prev').onclick = () => flowGo(flowIndex - 1);
+$('#flow-next').onclick = () => flowGo(flowIndex + 1);
+$('#flow-lend').onclick = () => { if (flowGames[flowIndex]) focusLoan(flowGames[flowIndex].id); };
+// Gioco casuale: la vista sfoglia alcune copertine a caso, rallenta e si ferma su un gioco da proporre
+let spinning = false;
+const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
+$('#flow-random').onclick = async () => {
+  if (spinning || !flowGames.length) return;
+  const total = flowGames.length;
+  const target = Math.floor(Math.random() * total);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  spinning = true;
+  flowStage.classList.add('spinning');
+  for (const id of ['#flow-random','#flow-lend','#flow-prev','#flow-next']) $(id).disabled = true;
+  try {
+    if (total > 1 && !reduce) {
+      const delays = [110,120,135,155,185,225,290,380,500];
+      let last = flowIndex;
+      for (let step = 0; step < delays.length; step++) {
+        let next;
+        if (step === delays.length - 1) next = target;
+        else do { next = Math.floor(Math.random() * total); } while (total > 2 && next === last);
+        flowGo(next);
+        last = next;
+        await wait(delays[step]);
+      }
+    } else flowGo(target);
+    await wait(reduce ? 0 : 350);
+    const current = flowStage.querySelector('.flow-item.current');
+    if (current) { current.classList.add('picked'); setTimeout(() => current.classList.remove('picked'),1400); }
+    notify('Proposta: ' + (flowGames[flowIndex]?.title || ''));
+  } finally {
+    spinning = false;
+    flowStage.classList.remove('spinning');
+    $('#flow-random').disabled = false;
+    $('#flow-lend').disabled = false;
+    layoutFlow();
+  }
+};
+window.addEventListener('resize',() => { if (loanMode === 'flow') layoutFlow(true); });
+for (const choice of document.querySelectorAll('.view-switch button')) {
+  choice.onclick = () => {
+    loanMode = choice.dataset.mode;
+    try { localStorage.setItem(modeKey,loanMode); } catch { /* preferenza non salvata */ }
+    syncSwitch();
+    renderLoanCatalog();
+  };
+}
+function syncSwitch() {
+  for (const choice of document.querySelectorAll('.view-switch button')) choice.setAttribute('aria-pressed',String(choice.dataset.mode === loanMode));
+}
+syncSwitch();
+
 for (const input of loanFilterInputs) input.oninput = renderLoanCatalog;
 for (const id of ['#loan-owner','#loan-sort','#loan-view']) $(id).onchange = renderLoanCatalog;
 $('#loan-reset').onclick = () => {

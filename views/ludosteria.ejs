@@ -1,7 +1,7 @@
 <%- include('partials/header') %>
 <nav class="breadcrumb-bar">Sei in: <a href="/home">Home</a> <span class="sep">&rsaquo;</span> <strong>Ludosteria</strong></nav>
 <h1 class="page-title">&#127922; Ludosteria</h1>
-<link rel="stylesheet" href="/ludosteria/style.css?v=6">
+<link rel="stylesheet" href="/ludosteria/style.css?v=9">
 <div class="lds" id="lds">
 <div class="lds-bar">
 <nav class="section-nav" aria-label="Sezioni di Ludosteria">
@@ -23,7 +23,8 @@
 <section class="panel"><div class="section-head"><h2>Prestiti in corso</h2><span class="pill" id="active-count"></span></div><div id="active"></div></section>
 </div>
 <section class="panel section" aria-labelledby="loan-catalog-title">
-<h2 id="loan-catalog-title">Giochi disponibili</h2>
+<div class="section-head"><h2 id="loan-catalog-title">Giochi disponibili</h2>
+<div class="view-switch" role="group" aria-label="Modalità di visualizzazione dei giochi disponibili"><button type="button" data-mode="flow" aria-pressed="true">Coverflow</button><button type="button" data-mode="list" aria-pressed="false">Elenco</button></div></div>
 <label class="filters">Cerca un gioco da prestare<input id="loan-search" type="search" placeholder="Titolo, autore, genere o proprietario" aria-controls="loan-games"></label>
 <details class="loan-options">
 <summary>Filtri, ordinamento e vista</summary>
@@ -44,6 +45,14 @@
 </div>
 <button type="button" class="secondary" id="loan-reset">Azzera filtri</button>
 </details>
+<div id="loan-flow" class="flow-wrap" hidden>
+<div id="flow-stage" class="flow" tabindex="0" role="group" aria-roledescription="carosello" aria-label="Giochi disponibili: usa le frecce destra e sinistra, Invio per prestare"></div>
+<div class="flow-bar"><button type="button" class="secondary flow-nav" id="flow-prev" aria-label="Gioco precedente">&#8249;</button>
+<div class="flow-info" aria-live="polite"><h3 id="flow-title"></h3><small id="flow-details"></small><small id="flow-count" class="flow-count"></small></div>
+<button type="button" class="secondary flow-nav" id="flow-next" aria-label="Gioco successivo">&#8250;</button></div>
+<div class="flow-actions"><button type="button" class="secondary" id="flow-random">&#127922; Gioco casuale</button>
+<button type="button" id="flow-lend" class="flow-lend">Presta questo gioco</button></div>
+</div>
 <ul id="loan-games" class="loan-games"></ul>
 <p id="loan-games-empty" class="empty" role="status" hidden></p>
 </section>
@@ -113,5 +122,5 @@
 <p id="bgg-info" aria-live="polite"></p><div id="bgg-list"></div><button id="bgg-import" disabled>Aggiungi alla ludoteca</button></dialog>
 </div>
 <script defer src="/ludosteria/reports.js?v=2"></script>
-<script defer src="/ludosteria/app.js?v=3"></script>
+<script defer src="/ludosteria/app.js?v=5"></script>
 <%- include('partials/footer') %>
