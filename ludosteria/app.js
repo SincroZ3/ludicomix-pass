@@ -547,8 +547,11 @@ function flowMatrix(half,x,z,deg) {
 function layoutFlow(instant) {
   const items = [...flowStage.children];
   if (!items.length) return;
-  const width = items[0].offsetWidth || 160;
-  const gap = width * .8, step = width * .17, half = (items[0].offsetHeight || width) / 2;
+  // misura su una copertina visibile (quelle lontane sono nascoste e hanno larghezza 0)
+  const ref = items[Math.min(flowIndex,items.length - 1)];
+  ref.hidden = false;
+  const width = ref.offsetWidth || 160;
+  const gap = width * .8, step = width * .17, half = (ref.offsetHeight || width) / 2;
   const mat = (x,z,deg) => flowMatrix(half,x,z,deg);
   items.forEach((item,i) => {
     const d = i - flowIndex, a = Math.abs(d), side = Math.sign(d);
