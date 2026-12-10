@@ -533,11 +533,23 @@ function flowCover(game) {
   } else { tile.classList.add('no-image'); tile.append(el('span',game.title)); }
   return tile;
 }
+// Matrice 3D calcolata a mano: prospettiva con punto di fuga sul bordo inferiore
+// della copertina, identica in tutti i browser (Safari compreso).
+function flowMatrix(half,x,z,deg) {
+  const mul = (A,B) => { const C = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) C[c * 4 + r] += A[k * 4 + r] * B[c * 4 + k]; return C; };
+  const T = (tx,ty,tz) => [1,0,0,0, 0,1,0,0, 0,0,1,0, tx,ty,tz,1];
+  const a = deg * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
+  const R = [cs,0,-sn,0, 0,1,0,0, sn,0,cs,0, 0,0,0,1];
+  const P = [1,0,0,0, 0,1,0,0, 0,0,1,-1 / 1100, 0,0,0,1];
+  let M = mul(T(0,half,0),mul(P,mul(T(0,-half,0),mul(T(x,0,z),R))));
+  return 'matrix3d(' + M.map(v => Math.abs(v) < 1e-9 ? 0 : +v.toFixed(6)).join(',') + ')';
+}
 function layoutFlow(instant) {
   const items = [...flowStage.children];
   if (!items.length) return;
   const width = items[0].offsetWidth || 160;
-  const gap = width * .74, step = width * .17;
+  const gap = width * .8, step = width * .17, half = (items[0].offsetHeight || width) / 2;
+  const mat = (x,z,deg) => flowMatrix(half,x,z,deg);
   items.forEach((item,i) => {
     const d = i - flowIndex, a = Math.abs(d), side = Math.sign(d);
     const far = a > 8;
@@ -547,8 +559,8 @@ function layoutFlow(instant) {
     item.style.pointerEvents = far ? 'none' : '';
     item.style.transition = instant ? 'none' : '';
     item.style.transform = d === 0
-      ? 'translateX(0) translateZ(130px) rotateY(0deg)'
-      : 'translateX(' + (side * (gap + (a - 1) * step)) + 'px) translateZ(-40px) rotateY(' + (-side * 68) + 'deg)';
+      ? mat(0,130,0)
+      : mat(side * (gap + (a - 1) * step),-40,-side * 68);
     item.classList.toggle('current',d === 0);
     item.classList.toggle('left',d < 0);
     item.classList.toggle('right',d > 0);
