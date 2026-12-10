@@ -11,13 +11,14 @@
 <body>
 <header><div class="shell top">
 <a class="brand" href="#banco"><span class="logo" aria-hidden="true">⚄</span> Ludosteria</a>
-<span id="sync-status" class="sync-status" role="status" data-state="ok">Sincronizzazione…</span>
+<span id="sync-status" class="sync-status" role="status" data-state="ok">…</span>
 <nav class="section-nav" aria-label="Sezioni di LUDOTECA">
 <a href="#banco" aria-current="page" aria-label="Gestione prestiti" title="Gestione prestiti"><span aria-hidden="true">⇄</span></a>
 <a href="#ludoteca" aria-label="Libreria giochi" title="Libreria giochi"><span aria-hidden="true">▦</span></a>
 <a href="#registro" aria-label="Statistiche e backup" title="Statistiche e backup"><span aria-hidden="true">▥</span></a>
 </nav>
 </div></header>
+<div id="net-banner" class="net-banner" role="status" hidden></div>
 <main class="shell">
 <div id="banco" class="section-page">
 <div class="metrics" id="metrics"></div>
@@ -81,6 +82,7 @@
 </section>
 <footer>I dati sono salvati nel database del portale Ludicomix e condivisi fra tutte le postazioni.</footer>
 </main>
+<aside id="net-sheet" class="net-sheet" role="status" aria-live="polite" hidden><div class="sheet-head"><strong id="sheet-title"></strong><button type="button" class="secondary" id="sheet-close">Chiudi</button></div><div id="sheet-body" class="sheet-body"></div></aside>
 <p id="message" role="status" hidden></p>
 <dialog id="game-dialog"><form id="game-form"><div class="section-head"><h2 id="game-heading">Aggiungi gioco</h2><button type="button" class="secondary close" aria-label="Chiudi">×</button></div>
 <label>Titolo<input name="title" required maxlength="200"></label><label>Genere<input name="genre" maxlength="160" placeholder="Es. cooperativo, party game"></label>

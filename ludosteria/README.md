@@ -10,6 +10,11 @@ La cartella NON sta in `public/` apposta: `public/` è servita prima del control
   (tabelle `ludoteca_*`), condivisi fra tutte le postazioni. `change()` invia le modifiche al server,
   che ricontrolla le regole (copie disponibili, rientro già registrato, ID BGG unico) e mette gli orari.
   Sincronizzazione ogni 5 secondi e al ritorno sulla pagina.
+- Coda offline: senza rete le operazioni (prestiti, rientri, modifiche al catalogo) restano salvate sul dispositivo
+  (localStorage) e sono inviate appena torna la connessione, con l'orario reale in cui sono state fatte.
+  Un pannello avvisa quando si va offline e, al ritorno, riepiloga cosa è stato inviato, cosa è stato rifiutato
+  dal server (es. ultima copia già prestata altrove) e cosa è successo dalle altre postazioni.
+- `sw.js` (nuovo): service worker che permette di riaprire la pagina anche senza rete (prima la rete, poi la copia salvata).
 - `index.html`: indicatore di sincronizzazione, pulsanti "Backup completo" e
   "Importa dati salvati in questo browser" (migrazione una tantum dal vecchio localStorage).
 - `style.css`: stile dell'indicatore e dei link-pulsante.

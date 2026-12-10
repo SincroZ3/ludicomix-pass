@@ -6,48 +6,232 @@ const dateKey = new Intl.DateTimeFormat('sv-SE', {timeZone: zone});
 const time = new Intl.DateTimeFormat('it-IT', {timeZone: zone,dateStyle:'short',timeStyle:'medium'});
 // ── Dati condivisi (portale Ludicomix) ─────────────────────────────────────────────
 // Catalogo e prestiti non stanno più nel localStorage del browser ma nel database del portale,
-// così tutte le postazioni vedono gli stessi dati. `state` è la copia locale, tenuta aggiornata
-// con una sincronizzazione periodica; le modifiche passano da change() e vengono controllate dal server.
+// così tutte le postazioni vedono gli stessi dati.
+//   server = ultimo stato confermato dal server (aggiornato con una sincronizzazione periodica)
+//   queue  = operazioni fatte mentre non c'era rete; restano salvate sul dispositivo e vengono
+//            inviate appena la connessione torna (il server ricontrolla tutte le regole)
+//   state  = server + coda, cioè quello che si vede a schermo (copia "ottimistica")
 const base = location.pathname.replace(/[^/]*$/,'');
+const queueKey = key + '-coda', cacheKey = key + '-cache';
+let server = {games:[],loans:[]};
 let state = {games:[],loans:[]};
-let rev = 0, synced = false;
+let rev = 0, synced = false, skew = 0, queuedNote = false;
+let queue = [];
+const net = {online:true,auth:false};
+let recap = null;
+try { queue = JSON.parse(localStorage.getItem(queueKey) || '[]'); } catch { queue = []; }
+try {
+  const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+  if (cached?.server) { server = cached.server; rev = cached.rev || 0; skew = cached.skew || 0; }
+} catch { /* nessuna copia locale utilizzabile */ }
 const load = () => structuredClone(state);
+function applyOp(data,op) {
+  const list = op.t === 'game' ? data.games : data.loans;
+  const index = list.findIndex(item => item.id === op.id);
+  if (op.op === 'del') { if (index >= 0) list.splice(index,1); }
+  else if (index >= 0) list[index] = structuredClone(op.data);
+  else list.push(structuredClone(op.data));
+}
+function derive() {
+  state = structuredClone(server);
+  for (const entry of queue) for (const op of entry.ops) applyOp(state,op);
+}
+function saveQueue() {
+  try { localStorage.setItem(queueKey,JSON.stringify(queue)); }
+  catch { notify('Spazio esaurito su questo dispositivo: la coda offline potrebbe non essere salvata.'); }
+}
+let cacheTimer;
+function saveCache() {
+  clearTimeout(cacheTimer);
+  cacheTimer = setTimeout(() => {
+    try { localStorage.setItem(cacheKey,JSON.stringify({server,rev,skew})); }
+    catch { /* copia troppo grande: la pagina funziona lo stesso, ma non si riapre da offline */ }
+  },1000);
+}
+const nowIso = () => new Date(Date.now() + skew).toISOString();
 async function api(path,payload) {
   let response;
   try {
-    response = await fetch(base + 'api/' + path,payload === undefined ? {cache:'no-store'} : {method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)});
-  } catch { throw new Error('Connessione assente: operazione non registrata.'); }
-  if (response.status === 401 || response.redirected) throw new Error('Sessione scaduta: accedi di nuovo al portale.');
+    response = await fetch(base + 'api/' + path,{
+      ...(payload === undefined ? {cache:'no-store'} : {method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}),
+      signal:AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined
+    });
+  } catch { throw new Error('Connessione assente.'); }
+  if (response.status === 401 || response.redirected) throw Object.assign(new Error('Sessione scaduta: accedi di nuovo al portale.'),{auth:true});
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(data.error || 'Errore del server (' + response.status + ').'),{status:response.status});
   return data;
 }
-function applyDelta(data) {
+// Errori che non dipendono dall'operazione (rete, sessione, server in difficoltà): si riprova più tardi.
+const retryable = error => !error.status || error.status >= 500;
+const hhmm = value => new Intl.DateTimeFormat('it-IT',{timeZone:zone,hour:'2-digit',minute:'2-digit'}).format(new Date(value));
+function describeLoan(item,verb) { return verb + ': ' + item.title + (verb === 'Rientro' ? ' da ' : ' a ') + item.first + ' ' + item.last; }
+function applyDelta(data,collect) {
   if (!data.full && data.rev < rev) return false;
-  if (data.full) state = {games:[],loans:[]};
-  for (const [list,items] of [['games',data.games],['loans',data.loans]]) {
-    for (const item of items) {
-      const index = state[list].findIndex(entry => entry.id === item.id);
-      if (item.deleted) { if (index >= 0) state[list].splice(index,1); }
-      else if (index >= 0) state[list][index] = item.data;
-      else state[list].push(item.data);
+  if (data.now) skew = Date.parse(data.now) - Date.now();
+  if (data.full) server = {games:[],loans:[]};
+  for (const item of data.games) {
+    const index = server.games.findIndex(entry => entry.id === item.id);
+    const old = server.games[index];
+    if (collect && !data.full) {
+      if (item.deleted) { if (old) collect.push('Eliminato gioco: ' + old.title); }
+      else collect.push((old ? 'Modificato gioco: ' : 'Aggiunto gioco: ') + item.data.title);
     }
+    if (item.deleted) { if (index >= 0) server.games.splice(index,1); }
+    else if (index >= 0) server.games[index] = item.data;
+    else server.games.push(item.data);
+  }
+  for (const item of data.loans) {
+    const index = server.loans.findIndex(entry => entry.id === item.id);
+    const old = server.loans[index];
+    if (collect && !data.full) {
+      if (!old) collect.push(describeLoan(item.data,'Prestito') + (item.data.inAt ? ' (già rientrato)' : ''));
+      else if (!old.inAt && item.data.inAt) collect.push(describeLoan(item.data,'Rientro'));
+    }
+    if (index >= 0) server.loans[index] = item.data;
+    else server.loans.push(item.data);
   }
   rev = data.rev;
+  saveCache();
+  derive();
   return data.full || data.games.length > 0 || data.loans.length > 0;
 }
-function setSync(ok,text) {
+
+// ── Stato della connessione, banner e riepilogo ────────────────────────────────────
+function newRecap(since) { return {offlineAt:since,others:[],sent:[],rejected:[]}; }
+function updateNetUi() {
   const badge = $('#sync-status');
-  if (!badge) return;
-  badge.dataset.state = ok ? 'ok' : 'error';
-  badge.textContent = text || (ok ? 'Sincronizzato' : 'Offline');
+  const banner = $('#net-banner');
+  // testo breve: nell'header c'è poco spazio, i dettagli sono nel banner qui sotto
+  let label = 'Online', status = 'ok';
+  if (net.auth) { label = 'Accedi'; status = 'error'; }
+  else if (!net.online) { label = 'Offline'; status = 'error'; }
+  else if (queue.length) { label = 'Invio…'; status = 'wait'; }
+  badge.dataset.state = status;
+  badge.textContent = label;
+  badge.title = net.auth ? 'Sessione scaduta' : !net.online ? 'Offline' + (queue.length ? ' · ' + queue.length + ' operazioni in coda' : '') : queue.length ? 'Invio di ' + queue.length + ' operazioni…' : 'Dati sincronizzati con il portale';
+  const show = net.auth || !net.online || queue.length > 0;
+  banner.hidden = !show;
+  if (!show) return;
+  banner.replaceChildren();
+  if (net.auth) {
+    const link = el('a','accedi al portale'); link.href = '/login'; link.target = '_blank'; link.rel = 'noopener';
+    banner.append('Sessione scaduta: ',link,' in un’altra scheda. ' + (queue.length ? 'Le ' + queue.length + ' operazioni in coda restano salvate su questo dispositivo.' : ''));
+  } else if (!net.online) {
+    banner.textContent = 'Sei offline. Puoi continuare a lavorare' + (queue.length ? ': ' + queue.length + ' operazioni in coda, saranno inviate appena torna la rete.' : '. Le operazioni saranno inviate appena torna la rete.');
+  } else banner.textContent = 'Invio delle operazioni in coda…';
+}
+// Il pannello è un riquadro in basso senza sfondo oscurante: la pagina dietro resta scorrevole e usabile,
+// e il suo contenuto lungo scorre dentro il pannello.
+function showSheet(title,blocks) {
+  const sheet = $('#net-sheet');
+  $('#sheet-title').textContent = title;
+  $('#sheet-body').replaceChildren(...blocks);
+  sheet.hidden = false;
+  $('#sheet-body').scrollTop = 0;
+  document.body.classList.add('sheet-open');
+}
+function hideSheet() {
+  $('#net-sheet').hidden = true;
+  document.body.classList.remove('sheet-open');
+}
+function listBlock(heading,items,cap = 40) {
+  const box = el('section',undefined,'sheet-block');
+  box.append(el('h4',heading + ' (' + items.length + ')'));
+  const list = el('ul');
+  items.slice(0,cap).forEach(text => list.append(el('li',text)));
+  if (items.length > cap) list.append(el('li','… e altre ' + (items.length - cap),'muted'));
+  box.append(list);
+  return box;
+}
+function goOffline(error) {
+  net.auth = !!error?.auth;
+  if (net.online) {
+    net.online = false;
+    recap ||= newRecap(new Date());
+    recap.offlineAt ||= new Date();
+    showSheet(net.auth ? 'Sessione scaduta' : 'Connessione assente',[
+      el('p',net.auth
+        ? 'Per continuare a inviare i dati devi accedere di nuovo al portale (si apre in un’altra scheda, non chiudere questa).'
+        : 'Puoi continuare a lavorare: prestiti, rientri e modifiche al catalogo restano salvati su questo dispositivo e saranno inviati appena torna la connessione.'),
+      el('p','Se nel frattempo un’altra postazione cambia la situazione (per esempio presta l’ultima copia di un gioco), l’operazione in conflitto verrà rifiutata e te lo diremo nel riepilogo.','muted')
+    ]);
+  }
+  updateNetUi();
+}
+function showRecap() {
+  const r = recap;
+  recap = null;
+  if (!r || !(r.sent.length || r.rejected.length || r.others.length)) {
+    if (r?.offlineAt) notify('Connessione ripristinata.');
+    return;
+  }
+  const blocks = [];
+  // l'inizio è la prima operazione fatta offline, anche se la pagina è stata ricaricata nel frattempo
+  const starts = [...r.sent.map(entry => entry.at),...r.rejected.map(item => item.entry.at)].map(at => Date.parse(at));
+  if (r.offlineAt) starts.push(r.offlineAt.getTime());
+  if (starts.length) {
+    const start = Math.min(...starts);
+    const minutes = Math.max(1,Math.round((Date.now() - start) / 60000));
+    blocks.push(el('p','Offline dalle ' + hhmm(start) + ' alle ' + hhmm(Date.now()) + ' (circa ' + minutes + ' min).','muted'));
+  }
+  blocks.push(el('p',r.rejected.length ? 'Alcune operazioni non sono state accettate: controlla l’elenco.' : 'Tutte le tue operazioni sono state inviate.'));
+  if (r.sent.length) blocks.push(listBlock('Inviate',r.sent.flatMap(entry => entry.labels.map(label => hhmm(entry.at) + ' · ' + label))));
+  if (r.rejected.length) {
+    const box = listBlock('Non accettate',r.rejected.flatMap(item => item.entry.labels.map(label => hhmm(item.entry.at) + ' · ' + label + ' → ' + item.reason)));
+    box.classList.add('sheet-warn');
+    blocks.push(box);
+  }
+  if (r.others.length) blocks.push(listBlock('Successo nel frattempo dalle altre postazioni',r.others));
+  showSheet(r.rejected.length ? 'Connessione ripristinata: da controllare' : 'Connessione ripristinata',blocks);
+}
+function opLabels(ops,before) {
+  const names = {game:'giochi',loan:'movimenti'};
+  const labels = ops.map(op => {
+    if (op.t === 'game' && op.op === 'del') return 'Eliminato gioco: ' + (before.games.find(item => item.id === op.id)?.title || '');
+    if (op.t === 'game') return (before.games.some(item => item.id === op.id) ? 'Modificato gioco: ' : 'Aggiunto gioco: ') + op.data.title;
+    return describeLoan(op.data,before.loans.some(item => item.id === op.id) ? 'Rientro' : 'Prestito');
+  });
+  return labels.length > 4 ? [labels.length + ' ' + names[ops[0].t] + ': ' + labels.slice(0,3).join(', ') + '…'] : labels;
+}
+
+// ── Sincronizzazione ───────────────────────────────────────────────────────────────
+async function flush() {
+  if (!queue.length) return;
+  const run = async () => {
+    recap ||= newRecap(null);
+    while (queue.length) {
+      const entry = queue[0];
+      try {
+        applyDelta(await api('commit',{ops:entry.ops,since:rev,at:entry.at,offline:true}));
+        recap.sent.push(entry);
+      } catch (error) {
+        if (retryable(error)) throw error;
+        recap.rejected.push({entry,reason:error.message});
+      }
+      queue.shift();
+      saveQueue();
+      updateNetUi();
+    }
+  };
+  // un solo invio alla volta anche con più schede aperte sullo stesso dispositivo
+  if (navigator.locks) await navigator.locks.request(key + '-flush',{ifAvailable:true},lock => lock ? run() : undefined);
+  else await run();
 }
 async function sync() {
   try {
-    const changed = applyDelta(await api('state?since=' + rev));
-    setSync(true);
-    if (changed || !synced) { synced = true; render(); }
-  } catch (error) { setSync(false,error.message.startsWith('Sessione') ? 'Accedi di nuovo' : 'Offline'); }
+    const wasOffline = !net.online;
+    if (wasOffline || queue.length) recap ||= newRecap(null);
+    const changed = applyDelta(await api('state?since=' + rev),wasOffline ? recap.others : undefined);
+    net.online = true; net.auth = false;
+    await flush();
+    updateNetUi();
+    if (!queue.length && recap) showRecap();
+    if (changed || wasOffline || !synced) { synced = true; render(); }
+  } catch (error) {
+    if (retryable(error)) goOffline(error);
+    else updateNetUi();
+  }
 }
 let editId, oldImage, noticeTimer, formVersion = 0;
 const xmlDetails = new Map();
@@ -69,6 +253,7 @@ function button(label, action, secondary = true) {
   return item;
 }
 function notify(text) {
+  if (queuedNote) { text += ' In coda: sarà inviato appena torna la connessione.'; queuedNote = false; }
   const message = $('#message');
   const dialog = document.querySelector('dialog[open]');
   (dialog || document.body).append(message);
@@ -92,18 +277,31 @@ function diffState(before,next) {
 }
 function change(mutator) {
   const commit = async () => {
-    await sync();
+    queuedNote = false;
+    if (net.online) await sync(); // allinea i dati e svuota la coda prima di aggiungere altro
     const next = load();
     mutator(next);
     const ops = diffState(state,next);
     if (!ops.length) return;
-    try {
-      applyDelta(await api('commit',{ops,since:rev}));
-    } catch (error) {
-      if (error.status) await sync();
-      throw error;
+    const entry = {id:crypto.randomUUID(),at:nowIso(),labels:opLabels(ops,state),ops};
+    if (net.online && !queue.length) {
+      try {
+        applyDelta(await api('commit',{ops,since:rev,at:entry.at}));
+        updateNetUi();
+        render();
+        return;
+      } catch (error) {
+        if (!retryable(error)) { await sync(); throw error; }
+        // Rete assente o server in difficoltà: l'operazione potrebbe essere già arrivata, ma i comandi sono
+        // ripetibili senza effetti doppi, quindi la mettiamo in coda e verrà riconfermata.
+        goOffline(error);
+      }
     }
-    setSync(true);
+    queue.push(entry);
+    saveQueue();
+    derive();
+    queuedNote = true;
+    updateNetUi();
     render();
   };
   return navigator.locks ? navigator.locks.request(key,commit) : commit();
@@ -765,6 +963,11 @@ document.querySelectorAll('dialog .close').forEach(item => { item.onclick = () =
 setInterval(sync,5000);
 document.addEventListener('visibilitychange',() => { if (document.visibilityState === 'visible') sync(); });
 window.addEventListener('online',sync);
+window.addEventListener('offline',() => goOffline());
+$('#sheet-close').onclick = hideSheet;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js',{scope:base}).catch(() => {});
+derive();
+updateNetUi();
 render();
 sync();
 

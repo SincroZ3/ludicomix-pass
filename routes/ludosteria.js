@@ -128,15 +128,27 @@ module.exports = function registerLudosteria(app, db, mw) {
       .map(r => ({ id: r.id, deleted: !!r.deleted, data: r.deleted ? null : JSON.parse(r.data) }));
     const loans = (await dbAll(`SELECT id, data FROM ludoteca_loans WHERE rev > ?`, [from]))
       .map(r => ({ id: r.id, data: JSON.parse(r.data) }));
-    return { rev, full, games, loans };
+    return { rev, full, games, loans, now: new Date().toISOString() };
+  }
+
+  // Orario da registrare per un'operazione. Se arriva dalla coda offline (offline=true) si usa l'ora in cui è
+  // stata fatta davvero (già corretta dal client con lo scarto rispetto all'orologio del server), purché
+  // non sia nel futuro né più vecchia di 7 giorni; altrimenti vale l'ora del server.
+  function stampFrom(at, offline) {
+    const now = Date.now();
+    if (!offline || typeof at !== 'string') return new Date(now).toISOString();
+    const t = Date.parse(at);
+    if (!Number.isFinite(t) || t < now - 7 * 864e5) return new Date(now).toISOString();
+    return new Date(Math.min(t, now)).toISOString();
   }
 
   // ── Applicazione di un blocco di operazioni ─────────────────────────────────
-  async function applyOps(ops, user) {
+  async function applyOps(ops, user, stamp) {
     if (!Array.isArray(ops) || !ops.length) throw new HttpError(400, 'Nessuna operazione.');
     if (ops.length > 300) throw new HttpError(400, 'Troppe operazioni in un colpo solo.');
     const who = user.username || String(user.id);
     const now = new Date().toISOString();
+    stamp = stamp || now;
 
     // Stato attuale in memoria (tabelle piccole: giochi e prestiti dell'evento)
     const games = new Map((await dbAll(`SELECT id, bgg_id, copies, data, deleted FROM ludoteca_games`))
@@ -155,7 +167,8 @@ module.exports = function registerLudosteria(app, db, mw) {
       if (op.t === 'game' && op.op === 'put') {
         const game = cleanGame(op.data, id);
         const old = games.get(id);
-        const existing = old && !old.deleted ? old : null;
+        if (old && old.deleted) throw new HttpError(409, 'Il gioco è stato eliminato da un’altra postazione.');
+        const existing = old || null;
         if (game.bggId) {
           for (const g of games.values()) {
             if (g.id !== id && !g.deleted && g.bggId === game.bggId) throw new HttpError(409, 'Questo ID BGG è già presente nella ludoteca.');
@@ -186,7 +199,7 @@ module.exports = function registerLudosteria(app, db, mw) {
           const loan = {
             id, gameId: game.id, title: game.data.title,
             first: str(raw.first, 80, 'nome', true), last: str(raw.last, 80, 'cognome', true),
-            outAt: now, inAt: null, outBy: who,
+            outAt: stamp, inAt: null, outBy: who,
           };
           const rec = { id, gameId: game.id, inAt: null, data: loan };
           loans.set(id, rec);
@@ -197,8 +210,9 @@ module.exports = function registerLudosteria(app, db, mw) {
           const wantsReturn = op.data && op.data.inAt;
           if (!wantsReturn) continue;
           if (old.inAt) throw new HttpError(409, 'Rientro già registrato.');
-          const loan = { ...old.data, inAt: now, inBy: who };
-          const rec = { id, gameId: old.gameId, inAt: now, data: loan };
+          const inAt = stamp < old.data.outAt ? old.data.outAt : stamp;
+          const loan = { ...old.data, inAt, inBy: who };
+          const rec = { id, gameId: old.gameId, inAt, data: loan };
           loans.set(id, rec);
           writes.loans.set(id, rec);
           log.push('Rientro: ' + loan.title + ' da ' + loan.first + ' ' + loan.last);
@@ -310,7 +324,8 @@ module.exports = function registerLudosteria(app, db, mw) {
   router.post('/api/commit', body, handle(async (req) => {
     const payload = parseBody(req);
     const user = req.session.user;
-    const result = await exclusive(() => applyOps(payload.ops, user));
+    const stamp = stampFrom(payload.at, payload.offline === true);
+    const result = await exclusive(() => applyOps(payload.ops, user, stamp));
     return { ...(await delta(Number(payload.since) || 0)), changed: result.changed };
   }));
 

@@ -129,3 +129,36 @@ main > footer {
 .sync-status[data-state="error"]{background:#7a2d1e;color:#ffe3d6}
 a.button{display:inline-flex;align-items:center;min-height:43px;padding:8px 14px;border-radius:9px;font-weight:700;text-decoration:none;border:1px solid transparent}
 a.button.secondary{color:var(--accent);background:var(--soft)}
+
+/* Coda offline: banner di stato e pannello in basso (senza sfondo oscurante, la pagina resta scorrevole) */
+.sync-status[data-state="wait"]{background:#6b5a1e;color:#fff1b8}
+.net-banner{position:sticky;top:0;z-index:4;margin:0;padding:9px 16px;background:#7a2d1e;color:#ffe3d6;font-size:.88rem;font-weight:650;text-align:center}
+.net-banner a{color:#fff;text-decoration:underline}
+.net-sheet{position:fixed;left:10px;right:10px;bottom:10px;z-index:6;max-width:600px;margin-inline:auto;display:flex;flex-direction:column;max-height:min(52dvh,430px);background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 34px #17263d55;overflow:hidden}
+.net-sheet[hidden]{display:none}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 10px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.sheet-head strong{font-size:1.02rem;overflow-wrap:anywhere}
+.sheet-head button{min-height:38px;padding:6px 14px;flex:0 0 auto}
+.sheet-body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 14px 14px;font-size:.92rem}
+.sheet-body p{margin:8px 0}
+.sheet-block h4{margin:14px 0 4px;font-size:.95rem}
+.sheet-block ul{margin:0;padding-left:18px}
+.sheet-block li{margin:3px 0;overflow-wrap:anywhere}
+.sheet-warn{border-left:4px solid #b33a1e;padding-left:10px;margin-top:12px}
+/* con il pannello aperto si può scorrere fino in fondo alla pagina e i messaggi passano in alto */
+body.sheet-open main{padding-bottom:calc(min(52dvh,430px) + 24px)}
+body.sheet-open #message{bottom:auto;top:12px}
+@media (max-width:520px){.net-sheet{left:6px;right:6px;bottom:6px;max-height:48dvh}}
+@media (max-width:480px){
+  header .top{gap:6px}
+  header .shell.top{padding-inline:12px}
+  .brand{gap:8px;font-size:1rem}
+  .sync-status{font-size:.68rem;padding:3px 7px}
+  header .section-nav a{width:38px}
+}
+@media (max-width:360px){
+  .brand{font-size:.92rem;gap:6px}
+  .logo{width:32px;height:32px;font-size:1.4rem}
+  header .section-nav{gap:0}
+  header .section-nav a{width:34px}
+}
