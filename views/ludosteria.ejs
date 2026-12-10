@@ -1,7 +1,7 @@
 <%- include('partials/header') %>
 <nav class="breadcrumb-bar">Sei in: <a href="/home">Home</a> <span class="sep">&rsaquo;</span> <strong>Ludosteria</strong></nav>
 <h1 class="page-title">&#127922; Ludosteria</h1>
-<link rel="stylesheet" href="/ludosteria/style.css?v=9">
+<link rel="stylesheet" href="/ludosteria/style.css?v=10">
 <div class="lds" id="lds">
 <div class="lds-bar">
 <nav class="section-nav" aria-label="Sezioni di Ludosteria">
@@ -47,9 +47,10 @@
 </details>
 <div id="loan-flow" class="flow-wrap" hidden>
 <div id="flow-stage" class="flow" tabindex="0" role="group" aria-roledescription="carosello" aria-label="Giochi disponibili: usa le frecce destra e sinistra, Invio per prestare"></div>
-<div class="flow-bar"><button type="button" class="secondary flow-nav" id="flow-prev" aria-label="Gioco precedente">&#8249;</button>
+<div class="flow-scrub"><button type="button" class="secondary flow-nav" id="flow-prev" aria-label="Gioco precedente">&#9664;</button>
+<input type="range" id="flow-scroll" min="0" max="0" step="1" value="0" aria-label="Scorri i giochi disponibili">
+<button type="button" class="secondary flow-nav" id="flow-next" aria-label="Gioco successivo">&#9654;</button></div>
 <div class="flow-info" aria-live="polite"><h3 id="flow-title"></h3><small id="flow-details"></small><small id="flow-count" class="flow-count"></small></div>
-<button type="button" class="secondary flow-nav" id="flow-next" aria-label="Gioco successivo">&#8250;</button></div>
 <div class="flow-actions"><button type="button" class="secondary" id="flow-random">&#127922; Gioco casuale</button>
 <button type="button" id="flow-lend" class="flow-lend">Presta questo gioco</button></div>
 </div>
@@ -122,5 +123,5 @@
 <p id="bgg-info" aria-live="polite"></p><div id="bgg-list"></div><button id="bgg-import" disabled>Aggiungi alla ludoteca</button></dialog>
 </div>
 <script defer src="/ludosteria/reports.js?v=2"></script>
-<script defer src="/ludosteria/app.js?v=5"></script>
+<script defer src="/ludosteria/app.js?v=7"></script>
 <%- include('partials/footer') %>

@@ -177,21 +177,27 @@ body:has(.lds) .page-title{display:inline-block;background:rgba(255,255,255,.9);
 
 /* Coverflow */
 .lds .flow-wrap{margin-top:14px}
-.lds .flow{--cw:clamp(120px,36vw,220px);position:relative;height:calc(var(--cw) * 1.5);perspective:900px;perspective-origin:50% 40%;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;border-radius:18px;background:radial-gradient(ellipse at 50% 35%,#fff 0,#f1ecf8 70%,#e7dff3 100%)}
+.lds .flow{--cw:clamp(130px,40vw,230px);position:relative;height:calc(var(--cw) * 1.62);perspective:1100px;perspective-origin:50% 38%;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;border-radius:18px;background:linear-gradient(180deg,#d9cdec 0%,#ece6f6 45%,#fff 100%)}
 .lds .flow:active{cursor:grabbing}
-.lds .flow-item{position:absolute;left:50%;top:40%;width:var(--cw);height:var(--cw);margin:calc(var(--cw) / -2) 0 0 calc(var(--cw) / -2);transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .3s;will-change:transform;cursor:pointer;-webkit-box-reflect:below 3px linear-gradient(transparent 62%,rgba(255,255,255,.28))}
+.lds .flow-item{position:absolute;left:50%;top:calc(var(--cw) * .1);width:var(--cw);height:var(--cw);margin-left:calc(var(--cw) / -2);transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .3s;will-change:transform;cursor:pointer}
 .lds .flow-item[hidden]{display:none!important}
-.lds .flow-cover{width:100%;height:100%;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 10px 24px rgba(30,45,78,.35);display:grid;place-items:center}
+.lds .flow-cover{position:relative;width:100%;height:100%;border-radius:2px;overflow:hidden;background:#fff;box-shadow:0 8px 20px rgba(30,45,78,.28);display:grid;place-items:center}
 .lds .flow-cover img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;background:#fff}
 .lds .flow-cover.no-image{background:var(--lds-grad);color:#fff;padding:12px;text-align:center}
-.lds .flow-cover.no-image span{font-weight:800;font-size:clamp(.9rem,3.4vw,1.15rem);line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.lds .flow-item.current .flow-cover{box-shadow:0 14px 30px rgba(30,45,78,.45)}
-.lds .flow-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
-.lds .flow-info{flex:1;min-width:0;text-align:center}
-.lds .flow-info h3{font-size:1.05rem;font-weight:800}
+.lds .flow-cover.no-image span{font-weight:800;font-size:clamp(.9rem,3.4vw,1.2rem);line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.lds .flow-item:not(.current) .flow-cover::after{content:"";position:absolute;inset:0;pointer-events:none}
+.lds .flow-item.left .flow-cover::after{background:linear-gradient(to right,rgba(30,45,78,.5),rgba(30,45,78,.05))}
+.lds .flow-item.right .flow-cover::after{background:linear-gradient(to left,rgba(30,45,78,.5),rgba(30,45,78,.05))}
+.lds .flow-reflect{position:absolute;left:0;right:0;top:100%;height:100%;margin-top:3px;transform:scaleY(-1);pointer-events:none;-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.34),transparent 55%);mask-image:linear-gradient(to top,rgba(0,0,0,.34),transparent 55%)}
+.lds .flow-reflect .flow-cover{box-shadow:none}
+.lds .flow-item.current .flow-cover{box-shadow:0 14px 28px rgba(30,45,78,.4)}
+.lds .flow-scrub{display:flex;align-items:center;gap:10px;margin-top:12px}
+.lds .flow-scrub input[type=range]{flex:1;min-width:0;min-height:0;padding:0;border:0;accent-color:var(--lds-violet);height:28px;box-shadow:none;background:transparent}
+.lds .flow-info{min-width:0;text-align:center;margin-top:8px}
+.lds .flow-info h3{font-size:1.1rem;font-weight:800}
 .lds .flow-info small{display:block;margin-top:2px}
 .lds .flow-count{font-variant-numeric:tabular-nums}
-.lds .flow-nav{min-width:44px;padding:4px 12px;font-size:1.5rem;line-height:1}
+.lds .flow-nav{min-width:44px;padding:4px 12px;font-size:.9rem;line-height:1}
 .lds .flow-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:12px}
 .lds .flow-actions button{width:100%}
 .lds .flow.spinning .flow-item{transition-duration:.16s}

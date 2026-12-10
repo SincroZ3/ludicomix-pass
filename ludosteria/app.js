@@ -537,19 +537,21 @@ function layoutFlow(instant) {
   const items = [...flowStage.children];
   if (!items.length) return;
   const width = items[0].offsetWidth || 160;
-  const gap = width * .62, step = width * .26;
+  const gap = width * .74, step = width * .17;
   items.forEach((item,i) => {
     const d = i - flowIndex, a = Math.abs(d), side = Math.sign(d);
-    const far = a > 5;
+    const far = a > 8;
     item.hidden = far;
     item.style.zIndex = String(100 - a);
-    item.style.opacity = a > 4 ? '0' : '1';
+    item.style.opacity = String(a === 0 ? 1 : Math.max(.3,1 - (a - 1) * .07));
     item.style.pointerEvents = far ? 'none' : '';
     item.style.transition = instant ? 'none' : '';
     item.style.transform = d === 0
-      ? 'translateX(0) translateZ(70px) rotateY(0deg)'
-      : 'translateX(' + (side * (gap + (a - 1) * step)) + 'px) translateZ(' + (-a * 30) + 'px) rotateY(' + (-side * 58) + 'deg)';
+      ? 'translateX(0) translateZ(130px) rotateY(0deg)'
+      : 'translateX(' + (side * (gap + (a - 1) * step)) + 'px) translateZ(-40px) rotateY(' + (-side * 68) + 'deg)';
     item.classList.toggle('current',d === 0);
+    item.classList.toggle('left',d < 0);
+    item.classList.toggle('right',d > 0);
     item.tabIndex = -1;
     item.setAttribute('aria-hidden',d === 0 ? 'false' : 'true');
   });
@@ -562,6 +564,10 @@ function layoutFlow(instant) {
   $('#flow-count').textContent = (flowIndex + 1) + ' di ' + flowGames.length;
   $('#flow-prev').disabled = flowIndex === 0;
   $('#flow-next').disabled = flowIndex === flowGames.length - 1;
+  const scroll = $('#flow-scroll');
+  scroll.max = String(Math.max(0,flowGames.length - 1));
+  scroll.value = String(flowIndex);
+  scroll.disabled = flowGames.length < 2;
   $('#flow-lend').setAttribute('aria-label','Presta ' + game.title);
 }
 function flowGo(index,instant) {
@@ -576,7 +582,13 @@ function renderFlow(games) {
     const item = el('div',undefined,'flow-item');
     item.setAttribute('role','img');
     item.setAttribute('aria-label',game.title);
-    item.append(flowCover(game));
+    const cover = flowCover(game);
+    const reflect = el('div',undefined,'flow-reflect');
+    reflect.setAttribute('aria-hidden','true');
+    const mirror = cover.cloneNode(true);
+    mirror.querySelector('img')?.addEventListener('error',event => event.target.remove());
+    reflect.append(mirror);
+    item.append(cover,reflect);
     item.onclick = () => {
       if (flowDragged) return;
       if (i === flowIndex) focusLoan(game.id); else flowGo(i);
@@ -598,7 +610,7 @@ flowStage.onpointermove = event => {
     flowDragged = true;
     try { flowStage.setPointerCapture(flowDrag.id); } catch { /* non essenziale */ }
   }
-  if (flowDragged) flowGo(flowDrag.start - Math.round(dx / 55));
+  if (flowDragged) flowGo(flowDrag.start - Math.round(dx / 40));
 };
 const endDrag = () => { flowDrag = null; setTimeout(() => { flowDragged = false; },0); };
 flowStage.onpointerup = endDrag;
@@ -608,6 +620,7 @@ flowStage.onkeydown = event => {
   if (event.key in keys) { event.preventDefault(); flowGo(keys[event.key]); }
   else if ((event.key === 'Enter' || event.key === ' ') && flowGames[flowIndex]) { event.preventDefault(); focusLoan(flowGames[flowIndex].id); }
 };
+$('#flow-scroll').oninput = event => { if (!spinning) flowGo(Number(event.target.value)); };
 $('#flow-prev').onclick = () => flowGo(flowIndex - 1);
 $('#flow-next').onclick = () => flowGo(flowIndex + 1);
 $('#flow-lend').onclick = () => { if (flowGames[flowIndex]) focusLoan(flowGames[flowIndex].id); };
@@ -621,7 +634,7 @@ $('#flow-random').onclick = async () => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   spinning = true;
   flowStage.classList.add('spinning');
-  for (const id of ['#flow-random','#flow-lend','#flow-prev','#flow-next']) $(id).disabled = true;
+  for (const id of ['#flow-random','#flow-lend','#flow-prev','#flow-next','#flow-scroll']) $(id).disabled = true;
   try {
     if (total > 1 && !reduce) {
       const delays = [110,120,135,155,185,225,290,380,500];
