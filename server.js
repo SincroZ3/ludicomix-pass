@@ -158,6 +158,8 @@ app.set('views', path.join(__dirname, 'views'));
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json());
+// Controllo di connessione usato dall'indicatore Online/Offline (nessun accesso ai dati)
+app.get('/api/ping', (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ ok: true }); });
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/generated', express.static(path.join(DATA_DIR, 'generated')));
