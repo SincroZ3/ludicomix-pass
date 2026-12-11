@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>(function(){try{var p=localStorage.getItem('ludi-theme');var d=p==='dark'||((p!=='light')&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light');}catch(e){}})();</script>
   <title>Ludicomix Empoli — Gestione Pass</title>
   <%- include('header-styles') %>
   <link rel="stylesheet" href="/ludi-ui.css?v=3">
@@ -12,9 +14,12 @@
   <link rel="stylesheet" href="/ludi-participants-stats.css?v=1">
   <link rel="stylesheet" href="/ludi-participants-mobile.css?v=1">
   <link rel="stylesheet" href="/ludi-group-4.css?v=1">
+  <link rel="stylesheet" href="/ludi-dark.gen.css?v=2">
+  <link rel="stylesheet" href="/ludi-dark.css?v=5">
   <style>body .topbar { border-bottom: 0; }</style>
   <script src="/ludi-ui.js?v=2" defer></script>
   <script src="/ludi-conn.js?v=1" defer></script>
+  <script src="/ludi-theme.js?v=2" defer></script>
   <script src="/ludi-participants.js?v=1" defer></script>
   <script src="/ludi-participants-stats.js?v=1" defer></script>
   <script src="/ludi-participants-mobile.js?v=1" defer></script>

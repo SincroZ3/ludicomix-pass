@@ -1,0 +1,112 @@
+/* ============================================================
+   LUDICOMIX - ludi-dark.css : tema scuro (antracite, stile iOS) con accenti viola.
+   Attivo solo con <html data-theme="dark">. Caricato per ultimo.
+   Per disattivarlo basta togliere il <link> da views/partials/header.ejs.
+   ============================================================ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --d-bg: #111113;          /* sfondo pagina */
+  --d-surface: #1c1c1e;     /* schede, tabelle, menu */
+  --d-surface-2: #2c2c2e;   /* campi, righe alternate, hover */
+  --d-surface-3: #3a3a3c;
+  --d-line: #3a3a3c;
+  --d-line-soft: #2c2c2e;
+  --d-text: #f2f2f7;
+  --d-text-2: #c7c7cc;
+  --d-text-3: #98989f;
+  --d-violet: #a77bdc;      /* viola chiaro per testi e link */
+  --d-violet-fill: #7b4cc0; /* viola per pulsanti pieni */
+  --d-violet-soft: rgba(167, 123, 220, .16);
+
+  --brand-dark: var(--d-text);
+  --brand-mid: var(--d-surface-2);
+  --brand-violet: var(--d-violet-fill);
+  --brand-violet-light: #9a6bd6;
+  --brand-violet-dark: #5b3591;
+  --accent-blue: #6cb2f2;
+  --accent-blue-dark: #8cc4f5;
+
+  --bg-page: var(--d-bg);
+  --bg-white: var(--d-surface);
+  --bg-row-even: #202022;
+  --bg-row-odd: var(--d-surface);
+  --bg-thead: #2c2c2e;
+  --bg-section: var(--d-surface-2);
+
+  --text-primary: var(--d-text);
+  --text-secondary: var(--d-text-2);
+  --text-muted: var(--d-text-3);
+  --text-link: var(--d-violet);
+  --text-link-hover: var(--brand-yellow);
+
+  --border: var(--d-line);
+  --border-light: var(--d-line-soft);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, .5);
+  --shadow-md: 0 3px 10px rgba(0, 0, 0, .55);
+  --shadow-lg: 0 8px 30px rgba(0, 0, 0, .6);
+  --ui-shadow-card: 0 2px 10px rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .4);
+  --ui-shadow-pop: 0 10px 28px rgba(0, 0, 0, .6);
+  --ui-violet-tint: rgba(167, 123, 220, .14);
+}
+
+html[data-theme="dark"] body { background: var(--d-bg); color: var(--d-text); }
+
+/* ---- Intestazione: viola profondo, icone chiare ---- */
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] body .topbar {
+  background: linear-gradient(135deg, #2a1b45 0%, #3b2864 55%, #4a3277 100%) !important;
+}
+html[data-theme="dark"] .icon-circle { background: rgba(28, 28, 30, .78) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, .45); }
+html[data-theme="dark"] .icon-circle:hover { background: rgba(58, 58, 60, .95) !important; }
+html[data-theme="dark"] .icon-circle svg { stroke: #cdb3f0; }
+html[data-theme="dark"] .icon-circle svg [fill="currentColor"] { fill: #cdb3f0; }
+
+/* ---- Barra di navigazione ---- */
+html[data-theme="dark"] .main-nav { background: var(--d-surface); border-bottom-color: var(--d-line); box-shadow: none; }
+html[data-theme="dark"] .main-nav a.nav-active,
+html[data-theme="dark"] .nav-dropdown-toggle.nav-active { color: var(--d-violet) !important; background: transparent !important; }
+
+/* ---- Correzioni varie ---- */
+html[data-theme="dark"] { background: var(--d-bg); }
+html[data-theme="dark"] body .spill:nth-child(3) { color: #2b2300 !important; }
+html[data-theme="dark"] .kpi-value { filter: brightness(1.55) saturate(1.1); }
+html[data-theme="dark"] #ludi-conn { background: #1f3a2a; color: #8fe0ad; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
+html[data-theme="dark"] #ludi-conn.off { background: #4a1f1c; color: #ffb4ab; }
+
+/* ---- Ludosteria: stessa tavolozza antracite con dettagli viola ---- */
+html[data-theme="dark"] .lds {
+  --lds-green: #8fe0ad; --lds-mint: #1f3a2a;
+  --lds-orange: #ffc48a; --lds-peach: #4a3320;
+  --lds-soft: #2c2c2e; --lds-tint: #382a54;
+  --lds-violet: #b08be3; --lds-violet-dark: #cdb3f0;
+  --lds-grad: linear-gradient(135deg, #8b5cc8, #6b3fa0);
+  --lds-card: 0 2px 10px rgba(0, 0, 0, .45);
+}
+html[data-theme="dark"] .lds .pill { color: #d8c4f4; }
+html[data-theme="dark"] .lds th { color: #d8c4f4; }
+html[data-theme="dark"] .lds .view-switch button { color: #d8c4f4; }
+html[data-theme="dark"] .lds .view-switch button:hover:not(:disabled) { background: rgba(255, 255, 255, .08); }
+html[data-theme="dark"] .lds .view-switch button[aria-pressed="true"] { color: #fff; }
+html[data-theme="dark"] .lds button.secondary,
+html[data-theme="dark"] .lds a.button.secondary { background: var(--d-surface-2); color: var(--d-text); border-color: var(--d-line); }
+html[data-theme="dark"] .lds button.secondary:hover:not(:disabled),
+html[data-theme="dark"] .lds a.button.secondary:hover { background: #3a3a3c; color: #fff; }
+
+/* sfondo a quadri: rosso scuro su antracite, uguale in tutte le sezioni */
+html[data-theme="dark"] body:has(.lds) {
+  --check-red: #bd363638;
+  --check-size: 22px;
+  background-color: #141416;
+  background-image:
+    repeating-linear-gradient(0deg, var(--check-red) 0 var(--check-size), transparent var(--check-size) calc(2 * var(--check-size))),
+    repeating-linear-gradient(90deg, var(--check-red) 0 var(--check-size), transparent var(--check-size) calc(2 * var(--check-size)));
+}
+html[data-theme="dark"] body:has(.lds) .breadcrumb-bar,
+html[data-theme="dark"] body:has(.lds) .page-title { background: rgba(28, 28, 30, .92); }
+
+/* Coverflow: dal viola profondo all'antracite */
+html[data-theme="dark"] .lds .flow { background: linear-gradient(180deg, #3a2d55 0%, #2a2240 45%, #1c1c1e 100%); }
+html[data-theme="dark"] .lds .flow-cover { background: #2c2c2e; box-shadow: 0 8px 20px rgba(0, 0, 0, .55); }
+html[data-theme="dark"] .lds .flow-cover img { background: #2c2c2e; }
+html[data-theme="dark"] .lds .flow-item.current .flow-cover { box-shadow: 0 14px 28px rgba(0, 0, 0, .65); }
+html[data-theme="dark"] .lds .section-nav a[aria-current="page"] { background: var(--lds-grad); color: #fff; box-shadow: 0 6px 14px rgba(0, 0, 0, .4); }
