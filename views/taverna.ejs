@@ -1,0 +1,115 @@
+<%- include('partials/header') %>
+<nav class="breadcrumb-bar">Sei in: <a href="/home">Home</a> <span class="sep">&rsaquo;</span> <strong>Taverna del Ciuchino Volante</strong></nav>
+<h1 class="page-title">&#127866; Taverna del Ciuchino Volante</h1>
+<link rel="stylesheet" href="/taverna/style.css?v=1">
+<div class="tav" id="tav">
+<div class="tav-top">
+<nav class="tav-nav" aria-label="Sezioni della Taverna">
+<a href="#tavoli" aria-current="page"><span aria-hidden="true">&#127922;</span> Tavoli</a>
+<a href="#mappa"><span aria-hidden="true">&#128506;</span> Mappa</a>
+<a href="#registro"><span aria-hidden="true">&#128220;</span> Registro</a>
+</nav>
+<span id="sync" class="tav-sync" data-state="wait" role="status">&hellip;</span>
+</div>
+
+<div class="tav-bar" id="day-bar">
+<div class="tav-days">
+<button type="button" class="secondary" id="day-prev" aria-label="Giorno precedente">&#9664;</button>
+<span id="day-label"></span>
+<input type="date" id="day-input" aria-label="Giorno">
+<button type="button" class="secondary" id="day-today">Oggi</button>
+<button type="button" class="secondary" id="day-next" aria-label="Giorno successivo">&#9654;</button>
+</div>
+<div class="slot-bar" id="slot-bar" role="group" aria-label="Fasce orarie"></div>
+</div>
+
+<section id="tavoli" class="tav-page">
+<div class="share">Iscrizioni online: <code id="public-link"></code> <button type="button" class="secondary" id="copy-link">Copia link</button></div>
+<div class="tav-cards" id="tables-grid"></div>
+<p id="tables-empty" class="empty" hidden></p>
+</section>
+
+<section id="mappa" class="tav-page" hidden>
+<div class="panel">
+<div class="section-head"><h2>Sala della taverna</h2>
+<div class="actions"><button type="button" id="table-new">&#65291; Nuovo tavolo</button><button type="button" class="secondary" id="grid-open">Griglia</button></div></div>
+<div class="map-tools"><label class="switch"><input type="checkbox" id="map-edit"> Modalit&agrave; modifica</label><span id="map-actions" class="actions"></span></div>
+<p class="muted" id="map-hint"></p>
+<div class="tray" id="tray" aria-label="Tavoli non ancora posizionati"></div>
+<div class="map-wrap" id="map-wrap"><div class="tav-floor" id="map-floor"></div></div>
+<div class="map-legend">
+<span style="--c:#9c8a6a">Senza sessione</span><span style="--c:#3f6b2f">Posti liberi</span><span style="--c:#b5471f">Completo</span><span style="--c:#6b3fa0">In corso</span><span style="--c:#6b5238">Conclusa</span>
+</div>
+<p class="muted">Ogni cella vale 50 cm: un tavolo da 90&times;200 cm occupa 2&times;4 celle. I colori si riferiscono al giorno e alla fascia scelti in alto.</p>
+</div>
+</section>
+
+<section id="registro" class="tav-page" hidden>
+<div class="panel">
+<div class="section-head"><h2>Registro e statistiche</h2>
+<div class="actions"><label>Periodo <select id="stat-period"></select></label><button type="button" class="secondary" id="csv-export">Esporta CSV</button><button type="button" class="secondary" id="slots-open">Fasce orarie</button><a class="button secondary" href="/taverna/api/export" download>Backup JSON</a></div></div>
+<div class="metrics" id="stats"></div>
+<div class="rankings" id="rankings"></div>
+<h3>Iscrizioni</h3>
+<div class="table-wrap" id="log"></div>
+</div>
+</section>
+
+<dialog id="sess-dialog" aria-labelledby="sess-title">
+<div class="section-head"><h2 id="sess-title" class="dlg-title"></h2><button type="button" class="secondary close" aria-label="Chiudi">&times;</button></div>
+<p class="muted" id="sess-timing"></p>
+<form id="sess-form">
+<div class="pair"><label>Gioco di ruolo<input name="system" list="systems-list" required maxlength="80" autocomplete="off"></label><label>Master<input name="master" required maxlength="100" autocomplete="off"></label></div>
+<datalist id="systems-list"></datalist>
+<label>Titolo dell&rsquo;avventura<input name="title" maxlength="160" autocomplete="off"></label>
+<div class="pair"><label>Posti al tavolo<input type="number" name="seats" min="1" max="30" required></label><label class="check"><input type="checkbox" name="online" checked> Aperto alle iscrizioni online</label></div>
+<label>Note (livello, et&agrave;, avvertenze)<textarea name="notes" rows="2" maxlength="400"></textarea></label>
+<div class="dlg-actions"><button id="sess-save">Salva</button></div>
+</form>
+<div id="sess-actions" class="dlg-actions"></div>
+<div class="sess-panel" id="sess-panel" hidden>
+<h3 id="players-title"></h3>
+<ul class="players" id="players"></ul>
+<details id="players-gone"><summary id="players-gone-title"></summary><ul class="players" id="players-gone-list"></ul></details>
+<form id="seat-form" class="seat-form">
+<strong>Aggiungi un giocatore</strong>
+<div class="pair"><label>Nome<input name="first" required maxlength="80" autocomplete="off"></label><label>Cognome<input name="last" required maxlength="80" autocomplete="off"></label></div>
+<div class="pair"><label>Telefono (facoltativo)<input name="phone" type="tel" maxlength="40" autocomplete="off"></label><label>Email (facoltativa)<input name="email" type="email" maxlength="160" autocomplete="off"></label></div>
+<label class="check"><input type="checkbox" name="present" checked> Gi&agrave; al tavolo (segna presente)</label>
+<div class="dlg-actions"><button>Aggiungi al tavolo</button><small id="seat-hint"></small></div>
+</form>
+</div>
+</dialog>
+
+<dialog id="table-dialog" aria-labelledby="table-heading">
+<form id="table-form">
+<div class="section-head"><h2 id="table-heading"></h2><button type="button" class="secondary close" aria-label="Chiudi">&times;</button></div>
+<label>Nome del tavolo<input name="name" required maxlength="60" autocomplete="off"></label>
+<label>Posti predefiniti<input type="number" name="seats" min="1" max="30" required></label>
+<label>Note<textarea name="notes" rows="2" maxlength="300"></textarea></label>
+<div class="dlg-actions"><button>Salva</button><button type="button" class="secondary" id="table-delete" hidden>Elimina tavolo</button></div>
+</form>
+</dialog>
+
+<dialog id="grid-dialog" aria-labelledby="grid-heading">
+<form id="grid-form">
+<div class="section-head"><h2 id="grid-heading">Dimensioni della sala</h2><button type="button" class="secondary close" aria-label="Chiudi">&times;</button></div>
+<p class="muted">Una cella vale 50 cm. Esempio: 24&times;16 celle = sala di 12&times;8 metri.</p>
+<div class="pair"><label>Colonne<input type="number" name="cols" min="8" max="80" required></label><label>Righe<input type="number" name="rows" min="6" max="60" required></label></div>
+<div class="dlg-actions"><button>Salva</button></div>
+</form>
+</dialog>
+
+<dialog id="slots-dialog" aria-labelledby="slots-heading">
+<form id="slots-form">
+<div class="section-head"><h2 id="slots-heading">Fasce orarie</h2><button type="button" class="secondary close" aria-label="Chiudi">&times;</button></div>
+<p class="muted">Una fascia che ha gi&agrave; sessioni non pu&ograve; essere rimossa.</p>
+<div id="slots-rows"></div>
+<div class="dlg-actions"><button type="button" class="secondary" id="slots-add">&#65291; Aggiungi fascia</button><button>Salva</button></div>
+</form>
+</dialog>
+
+<p id="message" role="status" hidden></p>
+</div>
+<script defer src="/taverna/app.js?v=1"></script>
+<%- include('partials/footer') %>
