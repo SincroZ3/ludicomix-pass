@@ -396,11 +396,13 @@ module.exports = function registerTaverna(app, db, mw) {
   };
 
   // ── Iscrizioni pubbliche ────────────────────────────────────────────────────
-  const publicLimit = rateLimit({
-    windowMs: 10 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false,
+  // In fiera molti telefoni condividono lo stesso indirizzo (wifi): limiti larghi in lettura, più stretti in scrittura
+  const limiter = max => rateLimit({
+    windowMs: 10 * 60 * 1000, max, standardHeaders: true, legacyHeaders: false,
     message: { error: 'Troppe richieste. Riprova fra qualche minuto.' },
     validate: { xForwardedForHeader: false },
   });
+  const publicRead = limiter(600), publicWrite = limiter(60);
 
   async function publicSessions() {
     const all = await loadAll();
@@ -421,8 +423,8 @@ module.exports = function registerTaverna(app, db, mw) {
   }
 
   app.get('/taverna-iscrizioni', (req, res) => res.render('taverna-iscrizioni'));
-  app.get('/taverna-iscrizioni/api/sessions', publicLimit, handle(async () => ({ sessions: await publicSessions() })));
-  app.post('/taverna-iscrizioni/api/iscriviti', publicLimit, handle(async (req) => {
+  app.get('/taverna-iscrizioni/api/sessions', publicRead, handle(async () => ({ sessions: await publicSessions() })));
+  app.post('/taverna-iscrizioni/api/iscriviti', publicWrite, handle(async (req) => {
     const b = req.body || {};
     if (b.website) throw new HttpError(400, 'Richiesta non valida.'); // campo trappola anti-bot
     const id = crypto.randomBytes(9).toString('hex');
@@ -432,7 +434,7 @@ module.exports = function registerTaverna(app, db, mw) {
     const rec = out.created[0];
     return { ok: true, token: rec.token, first: rec.first, last: rec.last };
   }));
-  app.post('/taverna-iscrizioni/api/annulla', publicLimit, handle(async (req) => {
+  app.post('/taverna-iscrizioni/api/annulla', publicWrite, handle(async (req) => {
     const token = typeof (req.body || {}).token === 'string' ? req.body.token : '';
     if (!/^[a-f0-9]{32}$/.test(token)) throw new HttpError(400, 'Codice non valido.');
     const row = await dbGet(`SELECT id, status FROM taverna_seats WHERE token=?`, [token]);
