@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taverna del Ciuchino Volante — Iscrizioni ai tavoli</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--wood-d:#2f1c10;--wood:#5a3a22;--parch:#f6ebd2;--parch-d:#e6d3a8;--ink:#2d1b0e;--soft:#6b5238;--gold:#c9972b;--ember:#b5471f;--moss:#3f6b2f;--line:#cdb88a}
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);min-height:100vh;line-height:1.5;background-color:#3a2415;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 2px,transparent 2px 130px),repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 8px)}
+header{padding:1.6rem 1rem 1rem;text-align:center;color:#f8e3b0}
+header h1{font:800 clamp(1.5rem,5vw,2.2rem) Georgia,'Palatino Linotype',serif;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+header p{max-width:620px;margin:.5rem auto 0;color:#e8d3a2;font-size:.95rem}
+main{max-width:860px;margin:0 auto;padding:0 1rem 3rem}
+.day{margin-top:1.4rem}
+.day h2{font:700 1.15rem Georgia,serif;color:#f8e3b0;text-transform:capitalize;margin-bottom:.5rem}
+.slot-title{display:inline-block;margin:.6rem 0 .4rem;padding:.2rem .9rem;border-radius:999px;background:var(--parch);color:var(--wood-d);font-weight:700;font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--parch);border:2px solid var(--wood);border-left:8px solid var(--moss);border-radius:16px;padding:.9rem 1rem;box-shadow:0 6px 18px rgba(0,0,0,.35);display:grid;gap:.3rem;align-content:start}
+.card.full{border-left-color:var(--ember);opacity:.85}
+.card h3{font:700 1rem Georgia,serif;color:var(--wood-d)}
+.sys{font-weight:800;color:var(--ember)}
+.ttl{font-style:italic}
+small{color:var(--soft)}
+.free{font-weight:700;font-size:.85rem}
+button{min-height:46px;padding:8px 18px;border-radius:999px;border:1px solid #f0d27a;background:linear-gradient(180deg,#8a3a1c,#5f2410);color:#fbe7b5;font:700 .95rem inherit;font-family:inherit;cursor:pointer;margin-top:.3rem}
+button:disabled{opacity:.5;cursor:default}
+button.secondary{background:#fff8e6;color:var(--wood-d);border-color:var(--line)}
+.panel{background:var(--parch);border:2px solid var(--wood);border-radius:18px;padding:1.2rem;margin-top:1.2rem;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.empty{color:#e8d3a2;text-align:center;padding:2rem 0}
+dialog{border:3px solid var(--wood);border-radius:20px;width:min(480px,calc(100% - 20px));padding:20px;background:var(--parch);color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(30,15,5,.7)}
+dialog h2{font:800 1.15rem Georgia,serif;margin-bottom:.2rem}
+form{display:grid;gap:11px;margin-top:.7rem}
+label{display:grid;gap:4px;font-size:.8rem;font-weight:700;color:var(--soft)}
+input{width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:1rem;color:var(--ink);background:#fffdf6}
+input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,151,43,.3)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.pair{grid-template-columns:1fr}}
+.trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.err{color:#a52a1f;font-weight:700;font-size:.88rem}
+.ok-box{text-align:center}
+.ok-box code{display:block;margin:.6rem 0;padding:.5rem;background:#fff8e6;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere;font-size:.8rem}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+</style>
+</head>
+<body>
+<header>
+<h1>&#127866; Taverna del Ciuchino Volante</h1>
+<p>Scegli il tavolo, l&rsquo;avventura e il master: iscriviti con il tuo nome e un&rsquo;email. Se all&rsquo;arrivo ci sono ancora posti, lo staff pu&ograve; aggiungerti anche in fiera.</p>
+</header>
+<main>
+<div id="cancel-box"></div>
+<div id="list"><p class="empty">Carico i tavoli&hellip;</p></div>
+</main>
+
+<dialog id="join-dialog">
+<h2 id="join-title">Iscrizione al tavolo</h2>
+<small id="join-info"></small>
+<form id="join-form" autocomplete="on">
+<div class="pair"><label>Nome<input name="first" required maxlength="80" autocomplete="given-name"></label><label>Cognome<input name="last" required maxlength="80" autocomplete="family-name"></label></div>
+<label>Email<input name="email" type="email" required maxlength="160" autocomplete="email"></label>
+<label>Telefono (facoltativo)<input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
+<div class="trap" aria-hidden="true"><label>Sito web<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<small>I dati servono solo a gestire i posti ai tavoli della Taverna e non vengono pubblicati.</small>
+<p class="err" id="join-err" hidden></p>
+<div class="actions"><button type="submit" id="join-send">Conferma iscrizione</button><button type="button" class="secondary" id="join-close">Annulla</button></div>
+</form>
+<div id="join-ok" class="ok-box" hidden>
+<h2>Sei iscritto! &#127881;</h2>
+<p id="join-ok-text"></p>
+<p><small>Conserva questo link: ti serve per annullare l&rsquo;iscrizione e liberare il posto.</small></p>
+<code id="join-link"></code>
+<div class="actions"><button type="button" id="join-copy" class="secondary">Copia link</button><button type="button" id="join-done">Chiudi</button></div>
+</div>
+</dialog>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var fmtDay = function (d) { var p = d.split('-').map(Number); return new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(p[0], p[1] - 1, p[2])); };
+  var current = null;
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  async function api(url, body) {
+    var r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+    var data = {}; try { data = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(data.error || 'Errore di rete. Riprova.');
+    return data;
+  }
+
+  async function load() {
+    var list = $('#list');
+    try {
+      var d = await api('/taverna-iscrizioni/api/sessions');
+      var days = {};
+      d.sessions.forEach(function (s) { (days[s.day] = days[s.day] || []).push(s); });
+      var keys = Object.keys(days).sort();
+      list.replaceChildren();
+      if (!keys.length) { list.append(el('p', 'empty', 'Al momento non ci sono tavoli aperti alle iscrizioni. Torna a trovarci presto!')); return; }
+      keys.forEach(function (day) {
+        var box = el('section', 'day'); box.append(el('h2', '', fmtDay(day)));
+        var lastSlot = null, grid = null;
+        days[day].forEach(function (s) {
+          if (s.slotId !== lastSlot) { lastSlot = s.slotId; box.append(el('span', 'slot-title', s.slotLabel + ' · ' + s.start + '–' + s.end)); grid = el('div', 'grid'); box.append(grid); }
+          var card = el('article', 'card' + (s.free ? '' : ' full'));
+          card.append(el('h3', '', s.tableName), el('div', 'sys', s.system));
+          if (s.title) card.append(el('div', 'ttl', s.title));
+          card.append(el('small', '', 'Master: ' + s.master));
+          if (s.notes) card.append(el('small', '', s.notes));
+          card.append(el('div', 'free', s.free ? s.free + (s.free === 1 ? ' posto libero' : ' posti liberi') + ' su ' + s.seats : 'Tavolo al completo'));
+          var b = el('button', '', s.free ? 'Iscriviti' : 'Completo'); b.type = 'button'; b.disabled = !s.free;
+          b.addEventListener('click', function () { openJoin(s); });
+          card.append(b); grid.append(card);
+        });
+        list.append(box);
+      });
+    } catch (e) { list.replaceChildren(el('p', 'empty', 'Non riesco a caricare i tavoli. Riprova fra poco.')); }
+  }
+
+  var dlg = $('#join-dialog'), form = $('#join-form');
+  function openJoin(s) {
+    current = s;
+    $('#join-title').textContent = s.tableName + ' · ' + s.system;
+    $('#join-info').textContent = fmtDay(s.day) + ' · ' + s.slotLabel + ' (' + s.start + '–' + s.end + ') · Master: ' + s.master;
+    form.hidden = false; $('#join-ok').hidden = true; $('#join-err').hidden = true; $('#join-send').disabled = false;
+    dlg.showModal();
+  }
+  $('#join-close').onclick = function () { dlg.close(); };
+  $('#join-done').onclick = function () { dlg.close(); load(); };
+  form.onsubmit = async function (e) {
+    e.preventDefault();
+    var f = form.elements, err = $('#join-err');
+    err.hidden = true; $('#join-send').disabled = true;
+    try {
+      var r = await api('/taverna-iscrizioni/api/iscriviti', { sessionId: current.id, first: f.first.value, last: f.last.value, email: f.email.value, phone: f.phone.value, website: f.website.value });
+      var link = location.origin + '/taverna-iscrizioni?annulla=' + r.token;
+      form.hidden = true; $('#join-ok').hidden = false;
+      $('#join-ok-text').textContent = r.first + ' ' + r.last + ', ti aspettiamo al tavolo ' + current.tableName + ' (' + current.system + ').';
+      $('#join-link').textContent = link;
+      $('#join-copy').onclick = function () { if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { $('#join-copy').textContent = 'Copiato!'; }); };
+    } catch (ex) { err.textContent = ex.message; err.hidden = false; $('#join-send').disabled = false; load(); }
+  };
+
+  var token = new URLSearchParams(location.search).get('annulla');
+  if (token && /^[a-f0-9]{32}$/.test(token)) {
+    var box = el('div', 'panel');
+    box.append(el('h2', '', 'Annulla la tua iscrizione'), el('p', '', 'Vuoi liberare il tuo posto al tavolo? Altri giocatori potranno prenderlo.'));
+    var msg = el('p', 'err'); msg.hidden = true;
+    var go = el('button', '', 'Sì, annulla l’iscrizione'); go.type = 'button';
+    go.addEventListener('click', async function () {
+      go.disabled = true;
+      try { await api('/taverna-iscrizioni/api/annulla', { token: token }); box.replaceChildren(el('h2', '', 'Iscrizione annullata'), el('p', '', 'Il posto è di nuovo disponibile. Grazie per averci avvisato!')); load(); }
+      catch (ex) { msg.textContent = ex.message; msg.hidden = false; go.disabled = false; }
+    });
+    box.append(go, msg); $('#cancel-box').append(box);
+  }
+  load();
+  setInterval(function () { if (!document.hidden && !dlg.open) load(); }, 30000);
+})();
+</script>
+</body>
+</html>
