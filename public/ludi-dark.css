@@ -154,3 +154,10 @@ html[data-theme="dark"] [style*="background:#c9a227" i], html[data-theme="dark"]
 html[data-theme="dark"] .stab.active .stab-badge { color: #0d1b2a; }
 html[data-theme="dark"] .secondary[style*="c9a227" i] { color: #1f1a00 !important; }
 html[data-theme="dark"] .home-activity strong[style*="brand-violet"], html[data-theme="dark"] strong[style*="color:var(--brand-violet)"] { color: var(--d-violet) !important; }
+
+/* Ludosteria: pulsanti del Coverflow (carosello automatico e schermo intero) */
+html[data-theme="dark"] .lds .flow-tool { background: rgba(28, 28, 30, .78); color: #d8c4f4; box-shadow: 0 3px 10px rgba(0, 0, 0, .5); }
+html[data-theme="dark"] .lds .flow-tool:hover:not(:disabled) { background: rgba(58, 58, 60, .95); }
+html[data-theme="dark"] .lds #flow-auto[aria-pressed="true"] { background: var(--lds-grad); color: #fff; }
+html[data-theme="dark"] .lds .flow-wrap.is-full,
+html[data-theme="dark"] .lds .flow-wrap.is-full:fullscreen { background: #111113; }

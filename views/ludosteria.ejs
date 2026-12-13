@@ -1,7 +1,7 @@
 <%- include('partials/header') %>
 <nav class="breadcrumb-bar">Sei in: <a href="/home">Home</a> <span class="sep">&rsaquo;</span> <strong>Ludosteria</strong></nav>
 <h1 class="page-title">&#127922; Ludosteria</h1>
-<link rel="stylesheet" href="/ludosteria/style.css?v=14">
+<link rel="stylesheet" href="/ludosteria/style.css?v=16">
 <div class="lds" id="lds">
 <div class="lds-bar">
 <nav class="section-nav" aria-label="Sezioni di Ludosteria">
@@ -46,6 +46,16 @@
 <button type="button" class="secondary" id="loan-reset">Azzera filtri</button>
 </details>
 <div id="loan-flow" class="flow-wrap" hidden>
+<div class="flow-tools" role="group" aria-label="Controlli del Coverflow">
+<button type="button" class="flow-tool" id="flow-auto" aria-pressed="false" aria-label="Avvia il carosello automatico" title="Carosello automatico">
+<svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+<svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.8" height="14" rx="1.4"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.4"/></svg>
+</button>
+<button type="button" class="flow-tool" id="flow-full" aria-pressed="false" aria-label="Schermo intero" title="Schermo intero">
+<svg class="ic-enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/></svg>
+<svg class="ic-exit" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v3.5A1.5 1.5 0 0 1 7.5 9H4M20 9h-3.5A1.5 1.5 0 0 1 15 7.5V4M15 20v-3.5a1.5 1.5 0 0 1 1.5-1.5H20M4 15h3.5A1.5 1.5 0 0 1 9 16.5V20"/></svg>
+</button>
+</div>
 <div id="flow-stage" class="flow" tabindex="0" role="group" aria-roledescription="carosello" aria-label="Giochi disponibili: usa le frecce destra e sinistra, Invio per prestare"></div>
 <div class="flow-scrub"><button type="button" class="secondary flow-nav" id="flow-prev" aria-label="Gioco precedente">&#9664;</button>
 <input type="range" id="flow-scroll" min="0" max="0" step="1" value="0" aria-label="Scorri i giochi disponibili">
@@ -123,5 +133,5 @@
 <p id="bgg-info" aria-live="polite"></p><div id="bgg-list"></div><button id="bgg-import" disabled>Aggiungi alla ludoteca</button></dialog>
 </div>
 <script defer src="/ludosteria/reports.js?v=2"></script>
-<script defer src="/ludosteria/app.js?v=12"></script>
+<script defer src="/ludosteria/app.js?v=13"></script>
 <%- include('partials/footer') %>

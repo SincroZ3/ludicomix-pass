@@ -429,6 +429,10 @@ html[data-theme="dark"] .lds .flow{background:linear-gradient(180deg,#d9cdec 0%,
 html[data-theme="dark"] .lds .flow-cover{background:#1c1c1e}
 html[data-theme="dark"] .lds .flow-cover img{background:#1c1c1e}
 html[data-theme="dark"] .lds .lds-foot{background:rgba(28,28,30,0.9)}
+html[data-theme="dark"] .lds .flow-tool{border:0;background:rgba(28,28,30,0.82)}
+html[data-theme="dark"] .lds .flow-tool:hover:not(:disabled){background:#1c1c1e}
+html[data-theme="dark"] .lds .flow-wrap.is-full{background:#1c1c1e}
+html[data-theme="dark"] .lds .flow-wrap.is-full:fullscreen{background:#1c1c1e}
 /* views/aadmin_settings.ejs */
 html[data-theme="dark"] .sa-warn{background:#c9a227;color:#f2f2f7}
 html[data-theme="dark"] .sa-table th{background:var(--bg-offset,#262628);border-bottom:2px solid var(--border,#3a3a3c)}

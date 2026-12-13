@@ -491,6 +491,7 @@ function renderLoanCatalog() {
   const ordered = orderGames(items,$('#loan-sort').value);
   const flowMode = loanMode === 'flow';
   $('#loan-flow').hidden = !flowMode || !items.length;
+  if (!flowMode || !items.length) { setAuto(false); exitFull(); }
   results.hidden = flowMode;
   $('#loan-view').closest('label').hidden = flowMode;
   if (flowMode) renderFlow(ordered);
@@ -521,6 +522,8 @@ function renderLoanCatalog() {
 const modeKey = 'ludosteria-vista-prestiti';
 let loanMode = localStorage.getItem(modeKey) === 'list' ? 'list' : 'flow';
 let flowGames = [], flowIndex = 0, flowId = null;
+let autoOn = false, autoTimer = null;
+const AUTO_MS = 3200;
 const flowStage = $('#flow-stage');
 function flowCover(game) {
   const tile = el('div',undefined,'flow-cover');
@@ -588,6 +591,7 @@ function layoutFlow(instant) {
 function flowGo(index,instant) {
   flowIndex = Math.max(0,Math.min(flowGames.length - 1,index));
   layoutFlow(instant);
+  if (autoOn) scheduleAuto();
 }
 function renderFlow(games) {
   const keep = games.findIndex(game => game.id === flowId);
@@ -638,7 +642,57 @@ flowStage.onkeydown = event => {
 $('#flow-scroll').oninput = event => { if (!spinning) flowGo(Number(event.target.value)); };
 $('#flow-prev').onclick = () => flowGo(flowIndex - 1);
 $('#flow-next').onclick = () => flowGo(flowIndex + 1);
-$('#flow-lend').onclick = () => { if (flowGames[flowIndex]) focusLoan(flowGames[flowIndex].id); };
+$('#flow-lend').onclick = () => { if (flowGames[flowIndex]) { exitFull(); focusLoan(flowGames[flowIndex].id); } };
+
+// Carosello automatico: scorre i giochi a intervalli regolari e ricomincia dal primo.
+// Un intervento manuale (trascinamento, frecce, cursore) fa ripartire il conto alla rovescia.
+function scheduleAuto() {
+  clearTimeout(autoTimer);
+  if (!autoOn) return;
+  autoTimer = setTimeout(() => {
+    if (!autoOn) return;
+    if (spinning || document.hidden || flowGames.length < 2) { scheduleAuto(); return; }
+    flowGo(flowIndex >= flowGames.length - 1 ? 0 : flowIndex + 1);
+  },AUTO_MS);
+}
+function setAuto(on) {
+  autoOn = !!on && flowGames.length > 1;
+  clearTimeout(autoTimer);
+  const btn = $('#flow-auto');
+  btn.setAttribute('aria-pressed',String(autoOn));
+  btn.setAttribute('aria-label',autoOn ? 'Metti in pausa il carosello automatico' : 'Avvia il carosello automatico');
+  btn.title = autoOn ? 'Pausa' : 'Carosello automatico';
+  if (autoOn) scheduleAuto();
+}
+$('#flow-auto').onclick = () => setAuto(!autoOn);
+
+// Schermo intero: usa l'API del browser quando c'è, altrimenti (iPhone) riempie la finestra
+const flowWrap = $('#loan-flow');
+const nativeFull = flowWrap.requestFullscreen ? () => flowWrap.requestFullscreen() : flowWrap.webkitRequestFullscreen ? () => flowWrap.webkitRequestFullscreen() : null;
+const fullElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+function syncFull(on) {
+  flowWrap.classList.toggle('is-full',on);
+  document.body.classList.toggle('flow-full-open',on);
+  const btn = $('#flow-full');
+  btn.setAttribute('aria-pressed',String(on));
+  btn.setAttribute('aria-label',on ? 'Esci da schermo intero' : 'Schermo intero');
+  btn.title = on ? 'Esci da schermo intero' : 'Schermo intero';
+  requestAnimationFrame(() => { layoutFlow(true); requestAnimationFrame(() => layoutFlow(true)); });
+}
+async function enterFull() {
+  syncFull(true);
+  if (nativeFull) { try { await nativeFull(); } catch { /* resta il riempimento della finestra */ } }
+}
+function exitFull() {
+  if (!flowWrap.classList.contains('is-full')) return;
+  if (fullElement()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch { /* ignora */ } }
+  syncFull(false);
+}
+$('#flow-full').onclick = () => { if (flowWrap.classList.contains('is-full')) exitFull(); else enterFull(); };
+const onFullChange = () => { if (!fullElement() && flowWrap.classList.contains('is-full') && flowWrap.dataset.native === '1') { flowWrap.dataset.native = ''; syncFull(false); } else if (fullElement() === flowWrap) flowWrap.dataset.native = '1'; };
+document.addEventListener('fullscreenchange',onFullChange);
+document.addEventListener('webkitfullscreenchange',onFullChange);
+document.addEventListener('keydown',event => { if (event.key === 'Escape' && flowWrap.classList.contains('is-full') && !fullElement()) exitFull(); });
 // Gioco casuale: la vista sfoglia alcune copertine a caso, rallenta e si ferma su un gioco da proporre
 let spinning = false;
 const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
