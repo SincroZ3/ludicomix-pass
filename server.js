@@ -41,6 +41,7 @@ const registerAreaPersonale  = require('./routes/area-personale');
 const registerAiAssistant    = require('./routes/ai-assistant');
 const registerUiExtras       = require('./routes/ui-extras');
 const registerLudosteria     = require('./routes/ludosteria');
+const registerTaverna        = require('./routes/taverna');
 
 // ── DB helpers ───────────────────────────────────────────────────────────────────
 const dbAll = promisify(db.all.bind(db));
@@ -423,6 +424,7 @@ registerAreaPersonale (app, db, middlewares);
 registerAiAssistant   (app, db, { requireAuth });
 registerUiExtras     (app, db, middlewares);
 registerLudosteria   (app, db, middlewares);
+registerTaverna      (app, db, middlewares);
 
 // ── Auth routes ─────────────────────────────────────────────────────────────────
 app.get('/', (req, res) => res.redirect(req.session.user ? '/home' : '/login'));
