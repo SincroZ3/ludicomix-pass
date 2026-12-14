@@ -1,12 +1,13 @@
 <%- include('partials/header') %>
 <nav class="breadcrumb-bar">Sei in: <a href="/home">Home</a> <span class="sep">&rsaquo;</span> <strong>Taverna del Ciuchino Volante</strong></nav>
 <h1 class="page-title">&#127866; Taverna del Ciuchino Volante</h1>
-<link rel="stylesheet" href="/taverna/style.css?v=2">
+<link rel="stylesheet" href="/taverna/style.css?v=3">
 <div class="tav" id="tav">
 <div class="tav-top">
 <nav class="tav-nav" aria-label="Sezioni della Taverna">
 <a href="#tavoli" aria-current="page"><span aria-hidden="true">&#127922;</span> Tavoli</a>
 <a href="#mappa"><span aria-hidden="true">&#128506;</span> Mappa</a>
+<a href="#master"><span aria-hidden="true">&#129497;</span> Master</a>
 <a href="#registro"><span aria-hidden="true">&#128220;</span> Registro</a>
 </nav>
 <span id="sync" class="tav-sync" data-state="wait" role="status">&hellip;</span>
@@ -44,6 +45,16 @@
 </div>
 </section>
 
+<section id="master" class="tav-page" hidden>
+<div class="panel">
+<div class="section-head"><h2>Archivio master</h2>
+<div class="actions"><button type="button" id="master-new">&#65291; Nuovo master</button></div></div>
+<label>Cerca<input type="search" id="master-q" placeholder="Nome, email, telefono, note&hellip;" maxlength="80" autocomplete="off"></label>
+<p class="muted" id="master-count" role="status"></p>
+<div class="table-wrap" id="master-list"></div>
+</div>
+</section>
+
 <section id="registro" class="tav-page" hidden>
 <div class="panel">
 <div class="section-head"><h2>Registro e statistiche</h2>
@@ -59,8 +70,10 @@
 <div class="section-head"><h2 id="sess-title" class="dlg-title"></h2><button type="button" class="secondary close" aria-label="Chiudi">&times;</button></div>
 <p class="muted" id="sess-timing"></p>
 <form id="sess-form">
-<div class="pair"><label>Gioco di ruolo<input name="system" list="systems-list" required maxlength="80" autocomplete="off"></label><label>Master<input name="master" required maxlength="100" autocomplete="off"></label></div>
+<div class="pair"><label>Gioco di ruolo<input name="system" list="systems-list" required maxlength="80" autocomplete="off"></label><label>Master<input name="master" list="masters-list" required maxlength="100" autocomplete="off"></label></div>
 <datalist id="systems-list"></datalist>
+<datalist id="masters-list"></datalist>
+<label class="check" id="master-save-row" hidden><input type="checkbox" name="saveMaster"> Salva questo master nell&rsquo;archivio</label>
 <label>Titolo dell&rsquo;avventura<input name="title" maxlength="160" autocomplete="off"></label>
 <div class="pair"><label>Posti al tavolo<input type="number" name="seats" min="1" max="30" required></label><label>Et&agrave; minima (0 = nessun limite)<input type="number" name="minAge" min="0" max="99" value="0"></label></div>
 <label class="check"><input type="checkbox" name="online" checked> Aperto alle iscrizioni online</label>
@@ -80,6 +93,17 @@
 <div class="dlg-actions"><button>Aggiungi al tavolo</button><small id="seat-hint"></small></div>
 </form>
 </div>
+</dialog>
+
+<dialog id="master-dialog" aria-labelledby="master-heading">
+<form id="master-form">
+<div class="section-head"><h2 id="master-heading"></h2><button type="button" class="secondary close" aria-label="Chiudi">&times;</button></div>
+<label>Nome<input name="name" required maxlength="100" autocomplete="off"></label>
+<div class="pair"><label>Email (facoltativa)<input name="email" type="email" maxlength="160" autocomplete="off"></label><label>Telefono (facoltativo)<input name="phone" type="tel" maxlength="40" autocomplete="off"></label></div>
+<label>Note<textarea name="notes" rows="3" maxlength="400"></textarea></label>
+<p class="muted" id="master-usage"></p>
+<div class="dlg-actions"><button>Salva</button><button type="button" class="secondary" id="master-delete" hidden>Elimina master</button></div>
+</form>
 </dialog>
 
 <dialog id="table-dialog" aria-labelledby="table-heading">
@@ -112,5 +136,5 @@
 
 <p id="message" role="status" hidden></p>
 </div>
-<script defer src="/taverna/app.js?v=2"></script>
+<script defer src="/taverna/app.js?v=3"></script>
 <%- include('partials/footer') %>
