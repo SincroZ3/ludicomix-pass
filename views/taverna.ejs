@@ -1,7 +1,7 @@
 <%- include('partials/header') %>
 <nav class="breadcrumb-bar">Sei in: <a href="/home">Home</a> <span class="sep">&rsaquo;</span> <strong>Taverna del Ciuchino Volante</strong></nav>
 <h1 class="page-title">&#127866; Taverna del Ciuchino Volante</h1>
-<link rel="stylesheet" href="/taverna/style.css?v=1">
+<link rel="stylesheet" href="/taverna/style.css?v=2">
 <div class="tav" id="tav">
 <div class="tav-top">
 <nav class="tav-nav" aria-label="Sezioni della Taverna">
@@ -62,7 +62,8 @@
 <div class="pair"><label>Gioco di ruolo<input name="system" list="systems-list" required maxlength="80" autocomplete="off"></label><label>Master<input name="master" required maxlength="100" autocomplete="off"></label></div>
 <datalist id="systems-list"></datalist>
 <label>Titolo dell&rsquo;avventura<input name="title" maxlength="160" autocomplete="off"></label>
-<div class="pair"><label>Posti al tavolo<input type="number" name="seats" min="1" max="30" required></label><label class="check"><input type="checkbox" name="online" checked> Aperto alle iscrizioni online</label></div>
+<div class="pair"><label>Posti al tavolo<input type="number" name="seats" min="1" max="30" required></label><label>Et&agrave; minima (0 = nessun limite)<input type="number" name="minAge" min="0" max="99" value="0"></label></div>
+<label class="check"><input type="checkbox" name="online" checked> Aperto alle iscrizioni online</label>
 <label>Note (livello, et&agrave;, avvertenze)<textarea name="notes" rows="2" maxlength="400"></textarea></label>
 <div class="dlg-actions"><button id="sess-save">Salva</button></div>
 </form>
@@ -111,5 +112,5 @@
 
 <p id="message" role="status" hidden></p>
 </div>
-<script defer src="/taverna/app.js?v=1"></script>
+<script defer src="/taverna/app.js?v=2"></script>
 <%- include('partials/footer') %>
