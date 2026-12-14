@@ -16,8 +16,8 @@
  *   POST /taverna-iscrizioni/api/iscriviti -> { sessionId, first, last, email, phone }
  *   POST /taverna-iscrizioni/api/annulla   -> { token }
  *
- * Tipi di operazione (t): table | session | seat | config | slots ; op: put | del
- * Tabelle: taverna_tables, taverna_sessions, taverna_seats, taverna_slots, taverna_meta.
+ * Tipi di operazione (t): table | session | seat | master | config | slots ; op: put | del
+ * Tabelle: taverna_tables, taverna_sessions, taverna_seats, taverna_slots, taverna_masters, taverna_meta.
  * Griglia: 1 cella = 50 cm. Un tavolo da 90x200 occupa 2x4 celle (4x2 se ruotato).
  * ──────────────────────────────────────────────────────────────────
  */
@@ -92,6 +92,9 @@ module.exports = function registerTaverna(app, db, mw) {
       online INTEGER NOT NULL DEFAULT 1, started_at TEXT, ended_at TEXT, deleted INTEGER NOT NULL DEFAULT 0)`);
     const sessCols = await dbAll(`PRAGMA table_info(taverna_sessions)`);
     if (!sessCols.some(c => c.name === 'min_age')) await dbRun(`ALTER TABLE taverna_sessions ADD COLUMN min_age INTEGER NOT NULL DEFAULT 0`);
+    if (!sessCols.some(c => c.name === 'master_id')) await dbRun(`ALTER TABLE taverna_sessions ADD COLUMN master_id TEXT`);
+    await dbRun(`CREATE TABLE IF NOT EXISTS taverna_masters (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT, phone TEXT, notes TEXT, created_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`);
     await dbRun(`CREATE TABLE IF NOT EXISTS taverna_seats (
       id TEXT PRIMARY KEY, session_id TEXT NOT NULL, first TEXT NOT NULL, last TEXT NOT NULL, email TEXT, phone TEXT,
       source TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'iscritto', token TEXT, created_at TEXT NOT NULL,
@@ -120,13 +123,15 @@ module.exports = function registerTaverna(app, db, mw) {
     const tables = (await dbAll(`SELECT * FROM taverna_tables WHERE deleted=0 ORDER BY name`));
     const sessions = (await dbAll(`SELECT * FROM taverna_sessions WHERE deleted=0 ORDER BY day,slot_id`));
     const seats = (await dbAll(`SELECT * FROM taverna_seats`));
+    const masters = (await dbAll(`SELECT * FROM taverna_masters WHERE deleted=0 ORDER BY name COLLATE NOCASE`));
     return {
       slots,
+      masters: masters.map(m => ({ id: m.id, name: m.name, email: m.email || '', phone: m.phone || '', notes: m.notes || '', createdAt: m.created_at })),
       grid: { cols: Number(await getMeta('cols')), rows: Number(await getMeta('rows')) },
       tables: tables.map(t => ({ id: t.id, name: t.name, seats: t.seats, gx: t.gx, gy: t.gy, rot: t.rot, notes: t.notes || '' })),
       sessions: sessions.map(s => ({
         id: s.id, tableId: s.table_id, day: s.day, slotId: s.slot_id, system: s.system || '', title: s.title || '',
-        master: s.master || '', seats: s.seats, notes: s.notes || '', status: s.status, online: !!s.online, minAge: s.min_age || 0,
+        master: s.master || '', seats: s.seats, notes: s.notes || '', status: s.status, online: !!s.online, minAge: s.min_age || 0, masterId: s.master_id || null,
         startedAt: s.started_at, endedAt: s.ended_at,
       })),
       seats: seats.map(r => ({
@@ -162,9 +167,10 @@ module.exports = function registerTaverna(app, db, mw) {
     const tables = new Map((await dbAll(`SELECT * FROM taverna_tables`)).map(r => [r.id, { ...r, deleted: !!r.deleted }]));
     const sessions = new Map((await dbAll(`SELECT * FROM taverna_sessions`)).map(r => [r.id, { ...r, deleted: !!r.deleted, online: !!r.online }]));
     const seats = new Map((await dbAll(`SELECT * FROM taverna_seats`)).map(r => [r.id, { ...r }]));
+    const masters = new Map((await dbAll(`SELECT * FROM taverna_masters`)).map(r => [r.id, { ...r, deleted: !!r.deleted }]));
     const grid = { cols: Number(await getMeta('cols')), rows: Number(await getMeta('rows')) };
     let slotsChanged = false, gridChanged = false;
-    const dirty = { tables: new Set(), sessions: new Set(), seats: new Set() };
+    const dirty = { tables: new Set(), sessions: new Set(), seats: new Set(), masters: new Set() };
     const log = [];
     const created = [];
 
@@ -242,6 +248,30 @@ module.exports = function registerTaverna(app, db, mw) {
         tables.set(id, { ...old, deleted: true, gx: null, gy: null }); dirty.tables.add(id);
         log.push('Eliminato tavolo: ' + old.name);
 
+      } else if (op.t === 'master' && op.op === 'put') {
+        const id = cleanId(op.id), d = op.data || {};
+        const old = masters.get(id);
+        const rec = {
+          id, name: str(d.name, 100, 'nome master', true), email: str(d.email, 160, 'email'), phone: str(d.phone, 40, 'telefono'),
+          notes: str(d.notes, 400, 'note'), created_at: old ? old.created_at : now, deleted: false,
+        };
+        if (rec.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rec.email)) throw new HttpError(400, 'Email non valida.');
+        for (const o of masters.values()) {
+          if (o.id !== id && !o.deleted && o.name.toLowerCase() === rec.name.toLowerCase()) throw new HttpError(409, 'Esiste già un master con questo nome.');
+        }
+        masters.set(id, rec); dirty.masters.add(id);
+        if (old && !old.deleted && old.name !== rec.name) {
+          for (const s of sessions.values()) if (!s.deleted && s.master_id === id) { s.master = rec.name; dirty.sessions.add(s.id); }
+        }
+        log.push((old && !old.deleted ? 'Modificato master: ' : 'Aggiunto master: ') + rec.name);
+
+      } else if (op.t === 'master' && op.op === 'del') {
+        const id = cleanId(op.id), old = masters.get(id);
+        if (!old || old.deleted) throw new HttpError(409, 'Il master è già stato eliminato.');
+        masters.set(id, { ...old, deleted: true }); dirty.masters.add(id);
+        for (const s of sessions.values()) if (!s.deleted && s.master_id === id) { s.master_id = null; dirty.sessions.add(s.id); }
+        log.push('Eliminato master: ' + old.name);
+
       } else if (op.t === 'session' && op.op === 'put') {
         const id = cleanId(op.id), d = op.data || {};
         const old = sessions.get(id);
@@ -249,10 +279,20 @@ module.exports = function registerTaverna(app, db, mw) {
         if (!table || table.deleted) throw new HttpError(409, 'Il tavolo non esiste più.');
         const slotId = cleanId(d.slotId);
         if (!slots.has(slotId)) throw new HttpError(409, 'Fascia oraria non valida.');
+        let masterId = old ? old.master_id || null : null;
+        if (d.masterId !== undefined) masterId = d.masterId === null || d.masterId === '' ? null : cleanId(d.masterId);
+        else if (masterId && masters.get(masterId) && typeof d.master === 'string' && d.master.trim() &&
+          d.master.trim().toLowerCase() !== masters.get(masterId).name.toLowerCase()) masterId = null;
+        let masterName;
+        if (masterId) {
+          const m = masters.get(masterId);
+          if (!m || m.deleted) throw new HttpError(409, 'Il master selezionato non è più in archivio.');
+          masterName = m.name;
+        } else masterName = str(d.master, 100, 'master', true);
         const rec = {
           id, table_id: table.id, day: dayStr(d.day), slot_id: slotId,
           system: str(d.system, 80, 'sistema di gioco', true), title: str(d.title, 160, 'titolo avventura'),
-          master: str(d.master, 100, 'master', true), seats: intIn(d.seats === undefined ? table.seats : d.seats, 1, 30, 'posti'),
+          master: masterName, master_id: masterId, seats: intIn(d.seats === undefined ? table.seats : d.seats, 1, 30, 'posti'),
           notes: str(d.notes, 400, 'note'), online: d.online !== false, deleted: false,
           min_age: d.minAge === undefined || d.minAge === null || d.minAge === '' ? (old ? old.min_age || 0 : 0) : intIn(d.minAge, 0, 99, 'età minima'),
           status: SESSION_STATUS.includes(d.status) ? d.status : (old ? old.status : 'programmata'),
@@ -361,14 +401,20 @@ module.exports = function registerTaverna(app, db, mw) {
           rot=excluded.rot, notes=excluded.notes, deleted=excluded.deleted`,
           [t.id, t.name, t.seats, t.gx, t.gy, t.rot, t.notes || '', t.deleted ? 1 : 0]);
       }
+      for (const id of dirty.masters) {
+        const m = masters.get(id);
+        await dbRun(`INSERT INTO taverna_masters(id,name,email,phone,notes,created_at,deleted) VALUES(?,?,?,?,?,?,?)
+          ON CONFLICT(id) DO UPDATE SET name=excluded.name, email=excluded.email, phone=excluded.phone, notes=excluded.notes, deleted=excluded.deleted`,
+          [m.id, m.name, m.email || '', m.phone || '', m.notes || '', m.created_at, m.deleted ? 1 : 0]);
+      }
       for (const id of dirty.sessions) {
         const s = sessions.get(id);
-        await dbRun(`INSERT INTO taverna_sessions(id,table_id,day,slot_id,system,title,master,seats,notes,status,online,started_at,ended_at,deleted,min_age)
-          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        await dbRun(`INSERT INTO taverna_sessions(id,table_id,day,slot_id,system,title,master,seats,notes,status,online,started_at,ended_at,deleted,min_age,master_id)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
           ON CONFLICT(id) DO UPDATE SET table_id=excluded.table_id, day=excluded.day, slot_id=excluded.slot_id, system=excluded.system,
           title=excluded.title, master=excluded.master, seats=excluded.seats, notes=excluded.notes, status=excluded.status,
-          online=excluded.online, started_at=excluded.started_at, ended_at=excluded.ended_at, deleted=excluded.deleted, min_age=excluded.min_age`,
-          [s.id, s.table_id, s.day, s.slot_id, s.system, s.title, s.master, s.seats, s.notes || '', s.status, s.online ? 1 : 0, s.started_at, s.ended_at, s.deleted ? 1 : 0, s.min_age || 0]);
+          online=excluded.online, started_at=excluded.started_at, ended_at=excluded.ended_at, deleted=excluded.deleted, min_age=excluded.min_age, master_id=excluded.master_id`,
+          [s.id, s.table_id, s.day, s.slot_id, s.system, s.title, s.master, s.seats, s.notes || '', s.status, s.online ? 1 : 0, s.started_at, s.ended_at, s.deleted ? 1 : 0, s.min_age || 0, s.master_id || null]);
       }
       for (const id of dirty.seats) {
         const r = seats.get(id);
@@ -462,7 +508,7 @@ module.exports = function registerTaverna(app, db, mw) {
   router.get('/api/export', requireOrganizer, handle(async (req, res) => {
     const d = await loadAll();
     res.set('Content-Disposition', 'attachment; filename="taverna-backup-' + new Date().toISOString().slice(0, 10) + '.json"');
-    return { format: 'taverna-backup', version: 1, exportedAt: new Date().toISOString(), ...d };
+    return { format: 'taverna-backup', version: 2, exportedAt: new Date().toISOString(), ...d };
   }));
 
   router.get('/', (req, res) => {
