@@ -28,13 +28,21 @@ button:disabled{opacity:.5;cursor:default}
 button.secondary{background:#fff8e6;color:var(--wood-d);border-color:var(--line)}
 .panel{background:var(--parch);border:2px solid var(--wood);border-radius:18px;padding:1.2rem;margin-top:1.2rem;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .empty{color:#e8d3a2;text-align:center;padding:2rem 0}
+.age{font-weight:700;font-size:.85rem;color:var(--ember)}
+.filters{background:var(--parch);border:2px solid var(--wood);border-radius:18px;padding:.9rem 1rem;margin-top:1rem;display:grid;gap:10px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.filters[hidden]{display:none}
+.filters .row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:600px){.filters .row{grid-template-columns:1fr}}
+.filters .check{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--ink)}
+.filters .check input{width:20px;min-height:20px}
+.empty button{margin-top:.6rem}
 dialog{margin:auto;border:3px solid var(--wood);border-radius:20px;width:min(480px,calc(100% - 20px));max-height:calc(100dvh - 20px);overflow:auto;padding:20px;background:var(--parch);color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.5)}
 dialog::backdrop{background:rgba(30,15,5,.7)}
 dialog h2{font:800 1.15rem Georgia,serif;margin-bottom:.2rem}
 form{display:grid;gap:11px;margin-top:.7rem}
 label{display:grid;gap:4px;font-size:.8rem;font-weight:700;color:var(--soft)}
-input{width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:1rem;color:var(--ink);background:#fffdf6}
-input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,151,43,.3)}
+input,select{width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:1rem;color:var(--ink);background:#fffdf6}
+input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,151,43,.3)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:480px){.pair{grid-template-columns:1fr}}
 .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
@@ -51,6 +59,16 @@ input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,
 </header>
 <main>
 <div id="cancel-box"></div>
+<form class="filters" id="filters" role="search" aria-label="Filtra i tavoli" onsubmit="return false" hidden>
+<label>Cerca<input type="search" id="f-q" placeholder="Gioco, titolo, master, tavolo&hellip;" maxlength="80" autocomplete="off"></label>
+<div class="row">
+<label>Giorno<select id="f-day"><option value="">Tutti i giorni</option></select></label>
+<label>Fascia oraria<select id="f-slot"><option value="">Tutte le fasce</option></select></label>
+<label>Et&agrave;<select id="f-age"><option value="">Tutte le et&agrave;</option><option value="12">Adatto a 12 anni</option><option value="14">Adatto a 14 anni</option><option value="16">Adatto a 16 anni</option><option value="18">Adatto a 18 anni</option></select></label>
+</div>
+<label class="check"><input type="checkbox" id="f-hide"> Nascondi i tavoli completi</label>
+<small id="f-count" role="status"></small>
+</form>
 <div id="list"><p class="empty">Carico i tavoli&hellip;</p></div>
 </main>
 
@@ -89,34 +107,77 @@ input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,
     return data;
   }
 
-  async function load() {
+  var all = [];
+  var fq = $('#f-q'), fday = $('#f-day'), fslot = $('#f-slot'), fage = $('#f-age'), fhide = $('#f-hide'), fbox = $('#filters'), fcount = $('#f-count');
+
+  function fillSelect(sel, items, allLabel) {
+    var cur = sel.value;
+    sel.replaceChildren(new Option(allLabel, ''));
+    items.forEach(function (it) { sel.append(new Option(it[1], it[0])); });
+    sel.value = items.some(function (it) { return it[0] === cur; }) ? cur : '';
+  }
+  function fillFilters() {
+    var days = {}, slots = {};
+    all.forEach(function (s) {
+      days[s.day] = 1;
+      if (!slots[s.slotId]) slots[s.slotId] = [s.slotId, s.slotLabel + ' \u00b7 ' + s.start + '\u2013' + s.end, s.start];
+    });
+    fillSelect(fday, Object.keys(days).sort().map(function (d) { return [d, fmtDay(d)]; }), 'Tutti i giorni');
+    fillSelect(fslot, Object.keys(slots).map(function (k) { return slots[k]; }).sort(function (a, b) { return a[2].localeCompare(b[2]); }), 'Tutte le fasce');
+  }
+  function matches(s) {
+    if (fday.value && s.day !== fday.value) return false;
+    if (fslot.value && s.slotId !== fslot.value) return false;
+    if (fage.value && (s.minAge || 0) > Number(fage.value)) return false;
+    if (fhide.checked && !s.free) return false;
+    var q = fq.value.trim().toLowerCase();
+    if (!q) return true;
+    var hay = [s.system, s.title, s.master, s.notes, s.tableName, s.slotLabel].join(' ').toLowerCase();
+    return q.split(/\s+/).every(function (t) { return hay.indexOf(t) !== -1; });
+  }
+  function resetFilters() { fq.value = ''; fday.value = ''; fslot.value = ''; fage.value = ''; fhide.checked = false; render(); }
+
+  function render() {
     var list = $('#list');
+    list.replaceChildren();
+    if (!all.length) { fbox.hidden = true; list.append(el('p', 'empty', 'Al momento non ci sono tavoli aperti alle iscrizioni. Torna a trovarci presto!')); return; }
+    fbox.hidden = false;
+    var shown = all.filter(matches);
+    fcount.textContent = shown.length + (shown.length === 1 ? ' tavolo' : ' tavoli') + ' su ' + all.length;
+    if (!shown.length) {
+      var none = el('div', 'empty');
+      none.append(el('p', '', 'Nessun tavolo corrisponde ai filtri.'));
+      var reset = el('button', 'secondary', 'Azzera i filtri'); reset.type = 'button'; reset.addEventListener('click', resetFilters);
+      none.append(reset); list.append(none); return;
+    }
+    var days = {};
+    shown.forEach(function (s) { (days[s.day] = days[s.day] || []).push(s); });
+    Object.keys(days).sort().forEach(function (day) {
+      var box = el('section', 'day'); box.append(el('h2', '', fmtDay(day)));
+      var lastSlot = null, grid = null;
+      days[day].forEach(function (s) {
+        if (s.slotId !== lastSlot) { lastSlot = s.slotId; box.append(el('span', 'slot-title', s.slotLabel + ' \u00b7 ' + s.start + '\u2013' + s.end)); grid = el('div', 'grid'); box.append(grid); }
+        var card = el('article', 'card' + (s.free ? '' : ' full'));
+        card.append(el('h3', '', s.tableName), el('div', 'sys', s.system));
+        if (s.title) card.append(el('div', 'ttl', s.title));
+        card.append(el('small', '', 'Master: ' + s.master));
+        if (s.minAge) card.append(el('div', 'age', 'Dai ' + s.minAge + ' anni'));
+        if (s.notes) card.append(el('small', '', s.notes));
+        card.append(el('div', 'free', s.free ? s.free + (s.free === 1 ? ' posto libero' : ' posti liberi') + ' su ' + s.seats : 'Tavolo al completo'));
+        var b = el('button', '', s.free ? 'Iscriviti' : 'Completo'); b.type = 'button'; b.disabled = !s.free;
+        b.addEventListener('click', function () { openJoin(s); });
+        card.append(b); grid.append(card);
+      });
+      list.append(box);
+    });
+  }
+  async function load() {
     try {
       var d = await api('/taverna-iscrizioni/api/sessions');
-      var days = {};
-      d.sessions.forEach(function (s) { (days[s.day] = days[s.day] || []).push(s); });
-      var keys = Object.keys(days).sort();
-      list.replaceChildren();
-      if (!keys.length) { list.append(el('p', 'empty', 'Al momento non ci sono tavoli aperti alle iscrizioni. Torna a trovarci presto!')); return; }
-      keys.forEach(function (day) {
-        var box = el('section', 'day'); box.append(el('h2', '', fmtDay(day)));
-        var lastSlot = null, grid = null;
-        days[day].forEach(function (s) {
-          if (s.slotId !== lastSlot) { lastSlot = s.slotId; box.append(el('span', 'slot-title', s.slotLabel + ' · ' + s.start + '–' + s.end)); grid = el('div', 'grid'); box.append(grid); }
-          var card = el('article', 'card' + (s.free ? '' : ' full'));
-          card.append(el('h3', '', s.tableName), el('div', 'sys', s.system));
-          if (s.title) card.append(el('div', 'ttl', s.title));
-          card.append(el('small', '', 'Master: ' + s.master));
-          if (s.notes) card.append(el('small', '', s.notes));
-          card.append(el('div', 'free', s.free ? s.free + (s.free === 1 ? ' posto libero' : ' posti liberi') + ' su ' + s.seats : 'Tavolo al completo'));
-          var b = el('button', '', s.free ? 'Iscriviti' : 'Completo'); b.type = 'button'; b.disabled = !s.free;
-          b.addEventListener('click', function () { openJoin(s); });
-          card.append(b); grid.append(card);
-        });
-        list.append(box);
-      });
-    } catch (e) { list.replaceChildren(el('p', 'empty', 'Non riesco a caricare i tavoli. Riprova fra poco.')); }
+      all = d.sessions; fillFilters(); render();
+    } catch (e) { $('#list').replaceChildren(el('p', 'empty', 'Non riesco a caricare i tavoli. Riprova fra poco.')); }
   }
+  ['input', 'change'].forEach(function (ev) { fbox.addEventListener(ev, render); });
 
   var dlg = $('#join-dialog'), form = $('#join-form');
   function openJoin(s) {
