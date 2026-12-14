@@ -90,6 +90,8 @@ module.exports = function registerTaverna(app, db, mw) {
       id TEXT PRIMARY KEY, table_id TEXT NOT NULL, day TEXT NOT NULL, slot_id TEXT NOT NULL, system TEXT, title TEXT,
       master TEXT, seats INTEGER NOT NULL, notes TEXT, status TEXT NOT NULL DEFAULT 'programmata',
       online INTEGER NOT NULL DEFAULT 1, started_at TEXT, ended_at TEXT, deleted INTEGER NOT NULL DEFAULT 0)`);
+    const sessCols = await dbAll(`PRAGMA table_info(taverna_sessions)`);
+    if (!sessCols.some(c => c.name === 'min_age')) await dbRun(`ALTER TABLE taverna_sessions ADD COLUMN min_age INTEGER NOT NULL DEFAULT 0`);
     await dbRun(`CREATE TABLE IF NOT EXISTS taverna_seats (
       id TEXT PRIMARY KEY, session_id TEXT NOT NULL, first TEXT NOT NULL, last TEXT NOT NULL, email TEXT, phone TEXT,
       source TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'iscritto', token TEXT, created_at TEXT NOT NULL,
@@ -124,7 +126,7 @@ module.exports = function registerTaverna(app, db, mw) {
       tables: tables.map(t => ({ id: t.id, name: t.name, seats: t.seats, gx: t.gx, gy: t.gy, rot: t.rot, notes: t.notes || '' })),
       sessions: sessions.map(s => ({
         id: s.id, tableId: s.table_id, day: s.day, slotId: s.slot_id, system: s.system || '', title: s.title || '',
-        master: s.master || '', seats: s.seats, notes: s.notes || '', status: s.status, online: !!s.online,
+        master: s.master || '', seats: s.seats, notes: s.notes || '', status: s.status, online: !!s.online, minAge: s.min_age || 0,
         startedAt: s.started_at, endedAt: s.ended_at,
       })),
       seats: seats.map(r => ({
@@ -252,6 +254,7 @@ module.exports = function registerTaverna(app, db, mw) {
           system: str(d.system, 80, 'sistema di gioco', true), title: str(d.title, 160, 'titolo avventura'),
           master: str(d.master, 100, 'master', true), seats: intIn(d.seats === undefined ? table.seats : d.seats, 1, 30, 'posti'),
           notes: str(d.notes, 400, 'note'), online: d.online !== false, deleted: false,
+          min_age: d.minAge === undefined || d.minAge === null || d.minAge === '' ? (old ? old.min_age || 0 : 0) : intIn(d.minAge, 0, 99, 'età minima'),
           status: SESSION_STATUS.includes(d.status) ? d.status : (old ? old.status : 'programmata'),
           started_at: old ? old.started_at : null, ended_at: old ? old.ended_at : null,
         };
@@ -360,12 +363,12 @@ module.exports = function registerTaverna(app, db, mw) {
       }
       for (const id of dirty.sessions) {
         const s = sessions.get(id);
-        await dbRun(`INSERT INTO taverna_sessions(id,table_id,day,slot_id,system,title,master,seats,notes,status,online,started_at,ended_at,deleted)
-          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        await dbRun(`INSERT INTO taverna_sessions(id,table_id,day,slot_id,system,title,master,seats,notes,status,online,started_at,ended_at,deleted,min_age)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
           ON CONFLICT(id) DO UPDATE SET table_id=excluded.table_id, day=excluded.day, slot_id=excluded.slot_id, system=excluded.system,
           title=excluded.title, master=excluded.master, seats=excluded.seats, notes=excluded.notes, status=excluded.status,
-          online=excluded.online, started_at=excluded.started_at, ended_at=excluded.ended_at, deleted=excluded.deleted`,
-          [s.id, s.table_id, s.day, s.slot_id, s.system, s.title, s.master, s.seats, s.notes || '', s.status, s.online ? 1 : 0, s.started_at, s.ended_at, s.deleted ? 1 : 0]);
+          online=excluded.online, started_at=excluded.started_at, ended_at=excluded.ended_at, deleted=excluded.deleted, min_age=excluded.min_age`,
+          [s.id, s.table_id, s.day, s.slot_id, s.system, s.title, s.master, s.seats, s.notes || '', s.status, s.online ? 1 : 0, s.started_at, s.ended_at, s.deleted ? 1 : 0, s.min_age || 0]);
       }
       for (const id of dirty.seats) {
         const r = seats.get(id);
@@ -416,7 +419,7 @@ module.exports = function registerTaverna(app, db, mw) {
       .map(s => ({
         id: s.id, day: s.day, slotId: s.slotId, slotLabel: slotMap.get(s.slotId).label,
         start: slotMap.get(s.slotId).start, end: slotMap.get(s.slotId).end,
-        system: s.system, title: s.title, master: s.master, notes: s.notes, tableName: tableMap.get(s.tableId).name,
+        system: s.system, title: s.title, master: s.master, notes: s.notes, minAge: s.minAge || 0, tableName: tableMap.get(s.tableId).name,
         seats: s.seats, free: Math.max(0, s.seats - (taken.get(s.id) || 0)),
       }))
       .sort((a, b) => a.day.localeCompare(b.day) || a.start.localeCompare(b.start) || a.tableName.localeCompare(b.tableName, 'it'));
