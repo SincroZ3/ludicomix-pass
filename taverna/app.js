@@ -277,6 +277,12 @@
     if (r) { f.first.value = ''; f.last.value = ''; f.phone.value = ''; f.email.value = ''; f.first.focus(); }
   };
   $$('dialog .close, dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+  $$('dialog').forEach(d => {
+    let downOutside = false;
+    const outside = e => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+    d.addEventListener('mousedown', e => { downOutside = e.target === d && outside(e); });
+    d.addEventListener('click', e => { if (downOutside && e.target === d && outside(e)) d.close(); downOutside = false; });
+  });
 
   // ── Mappa ───────────────────────────────────────────────────────────────────
   const footprint = t => (t.rot === 90 ? { w: TABLE_H, h: TABLE_W } : { w: TABLE_W, h: TABLE_H });
