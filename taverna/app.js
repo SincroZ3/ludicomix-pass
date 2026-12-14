@@ -36,7 +36,7 @@
 
   // ── Stato locale ────────────────────────────────────────────────────────────
   let S = null;
-  let tablesBy = new Map(), sessionsBy = new Map(), seatsBy = new Map(), slotsBy = new Map();
+  let tablesBy = new Map(), sessionsBy = new Map(), seatsBy = new Map(), slotsBy = new Map(), mastersBy = new Map();
   const ui = { tab: 'tavoli', day: todayRome(), slot: null, edit: false, sel: null, period: 'all', cur: null };
   try {
     const d = localStorage.getItem('taverna.day'); if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) ui.day = d;
@@ -48,6 +48,7 @@
     tablesBy = new Map(S.tables.map(t => [t.id, t]));
     sessionsBy = new Map(S.sessions.map(s => [s.id, s]));
     slotsBy = new Map(S.slots.map(s => [s.id, s]));
+    mastersBy = new Map((S.masters || []).map(m => [m.id, m]));
     seatsBy = new Map();
     S.seats.forEach(r => { if (!seatsBy.has(r.sessionId)) seatsBy.set(r.sessionId, []); seatsBy.get(r.sessionId).push(r); });
     if (!slotsBy.has(ui.slot)) ui.slot = S.slots[0] ? S.slots[0].id : null;
@@ -113,7 +114,7 @@
     const active = navLinks.find(a => a.hash === hash) || navLinks[0];
     ui.tab = active.hash.slice(1);
     navLinks.forEach(a => { if (a === active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); $(a.hash).hidden = a !== active; });
-    $('#day-bar').hidden = ui.tab === 'registro';
+    $('#day-bar').hidden = ui.tab === 'registro' || ui.tab === 'master';
     if (S) renderAll();
   }
   window.addEventListener('hashchange', () => showTab(location.hash));
@@ -201,18 +202,28 @@
     const known = new Set(SYSTEMS);
     S.sessions.forEach(x => { if (x.system) known.add(x.system); });
     $('#systems-list').replaceChildren(...[...known].map(v => h('option', { value: v })));
+    $('#masters-list').replaceChildren(...(S.masters || []).map(m => h('option', { value: m.name })));
+    f.saveMaster.checked = false;
+    updateMasterSave();
   }
   function sessData(s, over) {
     return Object.assign({ tableId: s.tableId, day: s.day, slotId: s.slotId, system: s.system, title: s.title, master: s.master,
-      seats: s.seats, notes: s.notes, online: s.online, minAge: s.minAge, status: s.status }, over || {});
+      seats: s.seats, notes: s.notes, online: s.online, minAge: s.minAge, masterId: s.masterId || null, status: s.status }, over || {});
   }
   sessForm.onsubmit = async e => {
     e.preventDefault();
     const c = ui.cur, s = curSession(), f = sessForm.elements;
-    const data = { tableId: c.tableId, day: c.day, slotId: c.slotId, system: f.system.value, title: f.title.value, master: f.master.value,
+    const typed = f.master.value.trim();
+    const known = masterByName(typed);
+    const ops = [];
+    let masterId = null;
+    if (known) masterId = known.id;
+    else if (typed && f.saveMaster.checked) { masterId = uid(); ops.push({ t: 'master', op: 'put', id: masterId, data: { name: typed } }); }
+    const data = { tableId: c.tableId, day: c.day, slotId: c.slotId, system: f.system.value, title: f.title.value, master: typed, masterId,
       seats: Number(f.seats.value), minAge: Number(f.minAge.value) || 0, notes: f.notes.value, online: f.online.checked, status: s ? s.status : 'programmata' };
     const id = s ? s.id : uid();
-    const r = await act(() => commit([{ t: 'session', op: 'put', id, data }]), s ? 'Sessione aggiornata.' : 'Sessione creata.');
+    ops.push({ t: 'session', op: 'put', id, data });
+    const r = await act(() => commit(ops), s ? 'Sessione aggiornata.' : 'Sessione creata.');
     if (r) { ui.cur.sessionId = id; fillSessionForm(); renderSessionPanel(); }
   };
   function setStatus(status, question) {
@@ -415,6 +426,63 @@
     if (r) slotDlg.close();
   };
 
+  // ── Archivio master ─────────────────────────────────────────────────────────────────────
+  const mDlg = $('#master-dialog'), mForm = $('#master-form');
+  let editingMaster = null;
+  const normName = v => String(v || '').trim().toLowerCase();
+  const masterByName = name => (S.masters || []).find(m => normName(m.name) === normName(name)) || null;
+  const sessionsOf = m => S.sessions.filter(s => s.status !== 'annullata' && (s.masterId === m.id || normName(s.master) === normName(m.name)));
+  function updateMasterSave() {
+    const v = sessForm.elements.master.value.trim();
+    const hide = !v || !!masterByName(v);
+    const row = $('#master-save-row');
+    row.hidden = hide; row.style.display = hide ? 'none' : '';
+  }
+  sessForm.elements.master.addEventListener('input', updateMasterSave);
+
+  function renderMasters() {
+    const q = $('#master-q').value.trim().toLowerCase();
+    const all = [...(S.masters || [])].sort((a, b) => natural(a.name, b.name));
+    const list = q ? all.filter(m => { const hay = [m.name, m.email, m.phone, m.notes].join(' ').toLowerCase(); return q.split(/\s+/).every(t => hay.includes(t)); }) : all;
+    $('#master-count').textContent = all.length ? list.length + ' master' + (q ? ' su ' + all.length : '') : 'Nessun master in archivio.';
+    const box = $('#master-list');
+    if (!list.length) { box.replaceChildren(h('p', { class: 'empty', text: all.length ? 'Nessun master corrisponde alla ricerca.' : 'Aggiungi il primo master con «Nuovo master».' })); return; }
+    const table = h('table');
+    table.createTHead().insertRow().append(...['Nome', 'Email', 'Telefono', 'Sessioni', 'Note', ''].map(t => h('th', { text: t })));
+    const body = table.createTBody();
+    list.forEach(m => {
+      body.insertRow().append(...[m.name, m.email, m.phone, String(sessionsOf(m).length), m.notes].map(v => h('td', { text: v })),
+        h('td', {}, btn('Modifica', () => openMasterDialog(m), 'secondary')));
+    });
+    box.replaceChildren(table);
+  }
+  function openMasterDialog(m) {
+    editingMaster = m || null;
+    $('#master-heading').textContent = m ? 'Modifica master' : 'Nuovo master';
+    const f = mForm.elements;
+    f.name.value = m ? m.name : ''; f.email.value = m ? m.email : ''; f.phone.value = m ? m.phone : ''; f.notes.value = m ? m.notes : '';
+    const n = m ? sessionsOf(m).length : 0;
+    $('#master-usage').textContent = !m ? '' : n ? 'Sessioni registrate: ' + n + '.' : 'Nessuna sessione registrata.';
+    $('#master-delete').hidden = !m;
+    mDlg.showModal();
+  }
+  $('#master-new').onclick = () => openMasterDialog(null);
+  $('#master-q').oninput = renderMasters;
+  mForm.onsubmit = async e => {
+    e.preventDefault();
+    const f = mForm.elements, m = editingMaster;
+    const data = { name: f.name.value, email: f.email.value, phone: f.phone.value, notes: f.notes.value };
+    const r = await act(() => commit([{ t: 'master', op: 'put', id: m ? m.id : uid(), data }]), m ? 'Master aggiornato.' : 'Master aggiunto.');
+    if (r) mDlg.close();
+  };
+  $('#master-delete').onclick = async () => {
+    const m = editingMaster; if (!m) return;
+    const n = sessionsOf(m).length;
+    if (!confirm('Eliminare «' + m.name + '» dall’archivio?' + (n ? ' Le sessioni già registrate restano con il suo nome.' : ''))) return;
+    const r = await act(() => commit([{ t: 'master', op: 'del', id: m.id }]), 'Master eliminato.');
+    if (r) mDlg.close();
+  };
+
   // ── Registro e statistiche ──────────────────────────────────────────────────
   const csvCell = v => { let s = String(v === null || v === undefined ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
   function rankList(title, rows, unit) {
@@ -454,7 +522,12 @@
       o.sessions++; o.players += activeSeats(s.id).length; bySys.set(k, o);
     });
     const byMaster = new Map();
-    sess.forEach(s => { const k = s.master.trim().toLowerCase(); const o = byMaster.get(k) || { name: s.master.trim(), value: 0 }; o.value++; byMaster.set(k, o); });
+    sess.forEach(s => {
+      const m = (s.masterId && mastersBy.get(s.masterId)) || masterByName(s.master);
+      const k = m ? 'm:' + m.id : 'n:' + normName(s.master);
+      const o = byMaster.get(k) || { name: m ? m.name : s.master.trim(), value: 0 };
+      o.value++; byMaster.set(k, o);
+    });
     const sysByPlayers = [...bySys.values()].sort((a, b) => b.players - a.players || b.sessions - a.sessions).slice(0, 8).map(o => ({ name: o.name + ' (' + o.sessions + (o.sessions === 1 ? ' sessione' : ' sessioni') + ')', value: o.players }));
     const masters = [...byMaster.values()].sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'it')).slice(0, 8);
     const bySlot = S.slots.map(sl => {
@@ -492,6 +565,7 @@
     renderBar();
     if (ui.tab === 'tavoli') renderTables();
     if (ui.tab === 'mappa') renderMap();
+    if (ui.tab === 'master') renderMasters();
     if (ui.tab === 'registro') renderStats();
     if (sessDlg.open && ui.cur) {
       if (!tablesBy.has(ui.cur.tableId)) sessDlg.close();
