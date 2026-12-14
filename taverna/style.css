@@ -96,9 +96,12 @@ body:has(.tav) .page-title{display:inline-block;background:rgba(246,235,210,.93)
 .map-legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:2px solid var(--c)}
 
 /* dialoghi */
-.tav dialog{border:3px solid var(--wood);border-radius:20px;width:min(640px,calc(100% - 20px));max-height:92dvh;padding:20px;color:var(--ink);background:var(--parch);box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.tav dialog{margin:auto;border:3px solid var(--wood);border-radius:20px;width:min(640px,calc(100% - 20px));max-height:92dvh;overflow:auto;padding:20px;color:var(--ink);background:var(--parch);box-shadow:0 14px 40px rgba(0,0,0,.5)}
 .tav dialog::backdrop{background:rgba(30,15,5,.65)}
-.tav .dlg-title{margin-bottom:.4rem}
+.tav dialog .section-head{position:sticky;top:-20px;z-index:2;flex-wrap:nowrap;margin:-20px -20px .8rem;padding:14px 20px 10px;background:var(--parch);border-bottom:1px solid var(--line)}
+.tav dialog .section-head h2{min-width:0;overflow-wrap:anywhere}
+.tav dialog .close{flex:none;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;margin-left:auto;font-size:1.5rem;line-height:1}
+.tav .dlg-title{margin-bottom:0}
 .tav .dlg-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .tav #sess-timing{margin:0 0 .6rem}
 .tav .sess-panel{margin-top:14px;padding-top:12px;border-top:2px dashed var(--line)}
