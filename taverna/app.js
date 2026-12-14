@@ -160,7 +160,7 @@
       if (sess) {
         card.append(h('div', { class: 'tc-system', text: sess.system }));
         if (sess.title) card.append(h('div', { class: 'tc-title', text: sess.title }));
-        card.append(h('small', { text: 'Master: ' + sess.master }));
+        card.append(h('small', { text: 'Master: ' + sess.master + (sess.minAge ? ' · Dai ' + sess.minAge + ' anni' : '') }));
         card.append(h('div', { class: 'tc-seats' }, seatDots(taken, sess.seats), h('span', { text: taken + '/' + sess.seats + ' posti' })));
         if (!sess.online && sess.status === 'programmata') card.append(h('small', { class: 'muted', text: 'Iscrizioni online chiuse' }));
       } else {
@@ -194,6 +194,7 @@
     f.title.value = s ? s.title : '';
     f.master.value = s ? s.master : '';
     f.seats.value = s ? s.seats : t.seats;
+    f.minAge.value = s ? s.minAge || 0 : 0;
     f.notes.value = s ? s.notes : '';
     f.online.checked = s ? s.online : true;
     $('#sess-save').textContent = s ? 'Salva modifiche' : 'Crea sessione';
@@ -203,13 +204,13 @@
   }
   function sessData(s, over) {
     return Object.assign({ tableId: s.tableId, day: s.day, slotId: s.slotId, system: s.system, title: s.title, master: s.master,
-      seats: s.seats, notes: s.notes, online: s.online, status: s.status }, over || {});
+      seats: s.seats, notes: s.notes, online: s.online, minAge: s.minAge, status: s.status }, over || {});
   }
   sessForm.onsubmit = async e => {
     e.preventDefault();
     const c = ui.cur, s = curSession(), f = sessForm.elements;
     const data = { tableId: c.tableId, day: c.day, slotId: c.slotId, system: f.system.value, title: f.title.value, master: f.master.value,
-      seats: Number(f.seats.value), notes: f.notes.value, online: f.online.checked, status: s ? s.status : 'programmata' };
+      seats: Number(f.seats.value), minAge: Number(f.minAge.value) || 0, notes: f.notes.value, online: f.online.checked, status: s ? s.status : 'programmata' };
     const id = s ? s.id : uid();
     const r = await act(() => commit([{ t: 'session', op: 'put', id, data }]), s ? 'Sessione aggiornata.' : 'Sessione creata.');
     if (r) { ui.cur.sessionId = id; fillSessionForm(); renderSessionPanel(); }
