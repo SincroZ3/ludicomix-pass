@@ -28,7 +28,7 @@ button:disabled{opacity:.5;cursor:default}
 button.secondary{background:#fff8e6;color:var(--wood-d);border-color:var(--line)}
 .panel{background:var(--parch);border:2px solid var(--wood);border-radius:18px;padding:1.2rem;margin-top:1.2rem;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .empty{color:#e8d3a2;text-align:center;padding:2rem 0}
-dialog{border:3px solid var(--wood);border-radius:20px;width:min(480px,calc(100% - 20px));padding:20px;background:var(--parch);color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.5)}
+dialog{margin:auto;border:3px solid var(--wood);border-radius:20px;width:min(480px,calc(100% - 20px));max-height:calc(100dvh - 20px);overflow:auto;padding:20px;background:var(--parch);color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.5)}
 dialog::backdrop{background:rgba(30,15,5,.7)}
 dialog h2{font:800 1.15rem Georgia,serif;margin-bottom:.2rem}
 form{display:grid;gap:11px;margin-top:.7rem}
@@ -127,6 +127,10 @@ input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,
     dlg.showModal();
   }
   $('#join-close').onclick = function () { dlg.close(); };
+  var downOutside = false;
+  function outsideDialog(e) { var r = dlg.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; }
+  dlg.addEventListener('mousedown', function (e) { downOutside = e.target === dlg && outsideDialog(e); });
+  dlg.addEventListener('click', function (e) { if (downOutside && e.target === dlg && outsideDialog(e)) dlg.close(); downOutside = false; });
   $('#join-done').onclick = function () { dlg.close(); load(); };
   form.onsubmit = async function (e) {
     e.preventDefault();
