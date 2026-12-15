@@ -52,21 +52,23 @@ function wall(b, rng, axis, a0, a1, fixed, out, opts = {}) {
   const place = (u, y, dep, su, sy, sd, color, rot = 0) => (axis === 'x'
     ? b.box(su, sy, sd, u, y, fixed + out * dep, color, 0, 0, rot)
     : b.box(sd, sy, su, fixed + out * dep, y, u, color, 0, rot, 0));
+  // Alle estremità (anche sul bordo frontale) intonaco e montanti terminano 4 cm e 2 cm prima dei travi:
+  // così le facce di testa non coincidono mai.
   // Nessuna faccia di due pezzi diversi deve stare sullo stesso piano (altrimenti sfarfalla):
   // gli elementi interni sono più corti/sottili dei travi che li racchiudono, e i muri laterali
   // sono 1,2 cm più bassi di quello di fondo dove si incontrano negli angoli.
   const len = a1 - a0, base = 1.02, top = H - (opts.hOff || 0);
   const yb = base + 0.04, yt = top - 0.04;
   stoneRun(place, rng, a0, a1, 0, 3, 0.34, T / 2);
-  place((a0 + a1) / 2, (yb + yt) / 2, 0.15, len, yt - yb, 0.18, jitter(PLASTER, rng, 0.03));
+  place((a0 + a1) / 2, (yb + yt) / 2, 0.15, len - 0.08, yt - yb, 0.18, jitter(PLASTER, rng, 0.03));
   place((a0 + a1) / 2, base + 0.07, T / 2 - 0.03, len, 0.14, T, WOOD_D);
   place((a0 + a1) / 2, top - 0.11, T / 2 - 0.03, len, 0.22, T, WOOD_D);
   const n = Math.max(1, Math.round(len / 2.3));
   for (let i = 0; i <= n; i++) {
-    const u = a0 + 0.09 + (len - 0.18) * (i / n);
+    const u = a0 + 0.11 + (len - 0.22) * (i / n);
     place(u, (base + top) / 2, T / 2 - 0.03, 0.18, top - base - 0.04, T - 0.04, jitter(WOOD_D, rng, 0.03));
     if (i < n && !opts.noBrace && (i + (opts.braceShift || 0)) % 2 === 0) {
-      const span = (len - 0.18) / n, mid = u + span / 2;
+      const span = (len - 0.22) / n, mid = u + span / 2;
       const ang = Math.atan2(H - base - 0.5, span - 0.2) * (i % 4 === 0 ? 1 : -1);
       place(mid, (base + top) / 2, 0.0, Math.hypot(span - 0.2, H - base - 0.5), 0.12, 0.1, jitter(WOOD_D, rng, 0.03), axis === 'x' ? ang : -ang);
     }
