@@ -8,6 +8,7 @@ import { buildAvatar } from './avatar.js';
 export const CELL = 0.5;
 const H = 3.2, T = 0.3;
 const WOOD = 0x7a5230, WOOD_D = 0x4a2c16, STONE = 0x8a8378, PLASTER = 0xc9b089, IRON = 0x2e2a28;
+const LOGO_URL = '/taverna-sala/taverna-logo.png';
 
 function barrel(b, rng, x, y, z, r, h, lay) {
   const m0 = b.mark, c = jitter(0x8a5a2c, rng, 0.05);
@@ -220,9 +221,58 @@ export function buildRoom(grid) {
     chandeliers.push(new THREE.Vector3(x, cy - 0.2, cz));
   });
 
+  // ── logo del ciuchino: insegna appesa sopra il bancone e stendardi alle pareti ──
+  // L'immagine è un file del portale: se non si carica, i loghi si nascondono e la sala resta com'era.
+  const logoGroup = new THREE.Group();
+  const logoTex = new THREE.TextureLoader().load(LOGO_URL, undefined, undefined, () => { logoGroup.visible = false; });
+  logoTex.colorSpace = THREE.SRGBColorSpace; logoTex.anisotropy = 4;
+  const logoMat = new THREE.MeshLambertMaterial({ map: logoTex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide });
+  const logoGeo = new THREE.PlaneGeometry(1, 1);
+  const logoPlane = (x, y, z, ry, size) => {
+    const m = new THREE.Mesh(logoGeo, logoMat);
+    m.scale.set(size, size, 1); m.position.set(x, y, z); m.rotation.y = ry;
+    logoGroup.add(m);
+  };
+  // insegna a bandiera: braccio di ferro dal muro, due catenelle e il logo da entrambi i lati
+  {
+    const zs = (zb0 + zb1) / 2, xs = x0 + 0.85, sz = 0.9, ytop = 2.75;
+    props.box(1.3, 0.05, 0.05, x0 + 0.65, 2.98, zs, IRON);
+    props.box(0.07, 0.6, 0.07, x0 + 0.05, 2.75, zs, IRON);
+    props.box(0.012, 0.22, 0.012, xs - 0.36, 2.86, zs, IRON); props.box(0.012, 0.22, 0.012, xs + 0.36, 2.86, zs, IRON);
+    logoPlane(xs, ytop - sz / 2, zs + 0.012, 0, sz);
+    logoPlane(xs, ytop - sz / 2, zs - 0.012, Math.PI, sz);
+  }
+  // stendardi: asta, drappo con bordi dorati, nappe e logo
+  const banner = (face, u0, color, w = 0.8, h = 1.8, yc = 2.1) => {
+    const back = face === 'back', sgn = face === 'right' ? -1 : 1;
+    const base = back ? z0 : face === 'left' ? x0 : x1;
+    const put = (u, v, n, su, sy, sn, col) => (back
+      ? props.box(su, sy, sn, u0 + u, v, base + n, col)
+      : props.box(sn, sy, su, base + sgn * n, v, u0 + u, col));
+    const gold = 0xc9972b;
+    put(0, yc + h / 2 + 0.05, 0.05, w + 0.24, 0.05, 0.05, IRON);
+    put(-(w / 2 + 0.13), yc + h / 2 + 0.05, 0.05, 0.07, 0.07, 0.07, gold); put(w / 2 + 0.13, yc + h / 2 + 0.05, 0.05, 0.07, 0.07, 0.07, gold);
+    put(0, yc, 0.045, w, h, 0.025, color);
+    put(0, yc + h / 2 - 0.07, 0.06, w, 0.1, 0.012, gold);
+    put(0, yc - h / 2 + 0.1, 0.06, w, 0.06, 0.012, gold);
+    for (let i = 0; i < 5; i++) put(-w / 2 + 0.1 + i * (w - 0.2) / 4, yc - h / 2 - 0.05, 0.05, 0.03, 0.1, 0.03, gold);
+    const ly = yc + 0.14, lz = base + sgn * 0.066, size = w * 0.78;
+    if (back) logoPlane(u0, ly, lz, 0, size);
+    else logoPlane(lz, ly, u0, face === 'left' ? Math.PI / 2 : -Math.PI / 2, size);
+  };
+  {
+    const cols = [0x6b2230, 0x24406a, 0x2f4f2a], lim = Math.min(-x0, x1) - 0.9;
+    let ci = 0;
+    [-(xw + 2.4), xw + 2.4].forEach(x => { if (Math.abs(x) <= lim) banner('back', x, cols[ci++ % 3]); });
+    const l0 = zb1 + 0.7, l1 = z1 - 1.2;
+    if (l1 - l0 >= 1.1) banner('left', (l0 + l1) / 2, cols[ci++ % 3]);
+    const r0 = midZ + 1.05, r1 = zd - 0.8;
+    if (r1 - r0 >= 1.1) banner('right', (r0 + r1) / 2, cols[ci++ % 3]);
+  }
+
   const shellMesh = shell.mesh(MAT); shellMesh.receiveShadow = true;
   const propsMesh = props.mesh(MAT); propsMesh.castShadow = true; propsMesh.receiveShadow = true;
-  group.add(shellMesh, propsMesh, new THREE.Mesh(panes.build(), paneMat));
+  group.add(shellMesh, propsMesh, new THREE.Mesh(panes.build(), paneMat), logoGroup);
 
   // luce che entra dalla porta
   const doorGlowMat = new THREE.MeshBasicMaterial({ color: 0xd8ecff, toneMapped: false, side: THREE.DoubleSide });
