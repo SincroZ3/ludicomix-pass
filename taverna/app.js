@@ -505,6 +505,15 @@
     rows.forEach(r => ol.append(h('li', {}, h('span', { class: 'rk-name', text: r.name }), h('span', { class: 'rk-bar' }, h('i', { style: 'width:' + Math.round(r.value / max * 100) + '%' })), h('b', { text: r.value + (unit ? ' ' + unit : '') }))));
     box.append(ol); return box;
   }
+  async function purgeSeat(r, s) {
+    if (!confirm('Cancellare definitivamente l’iscrizione di ' + r.first + ' ' + r.last + ' (' + s.system + ', ' + s.day + ')?\n\nSparisce dal registro e dalle statistiche. Non si può annullare.')) return;
+    try {
+      const d = await call('/taverna/api/purge-seat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: r.id }) });
+      if (!Array.isArray(d.tables)) throw new Error('Sessione scaduta: ricarica la pagina.');
+      S = d; indexState(); renderAll(); setSync('ok');
+      notify('Iscrizione cancellata.');
+    } catch (e) { notify(e.status === 403 ? 'Solo gli organizzatori possono cancellare definitivamente i dati.' : (e.message || 'Operazione non riuscita.')); }
+  }
   function renderStats() {
     const days = [...new Set(S.sessions.map(s => s.day))].sort();
     const sel = $('#stat-period');
@@ -551,11 +560,12 @@
     const rows = S.seats.filter(r => { const s = sessionsBy.get(r.sessionId); return s && (ui.period === 'all' || s.day === ui.period); })
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 300);
     const table = h('table');
-    table.createTHead().insertRow().append(...['Iscritto il', 'Giorno', 'Fascia', 'Tavolo', 'Gioco', 'Giocatore', 'Origine', 'Stato'].map(t => h('th', { text: t })));
+    table.createTHead().insertRow().append(...['Iscritto il', 'Giorno', 'Fascia', 'Tavolo', 'Gioco', 'Giocatore', 'Origine', 'Stato', ''].map(t => h('th', { text: t })));
     const body = table.createTBody();
     rows.forEach(r => {
       const s = sessionsBy.get(r.sessionId), t = tablesBy.get(s.tableId), sl = slotsBy.get(s.slotId);
-      body.insertRow().append(...[fmtTime(r.createdAt), s.day, sl ? sl.label : s.slotId, t ? t.name : '—', s.system, r.first + ' ' + r.last, r.source === 'online' ? 'Online' : 'Banco', SEAT_LABEL[r.status]].map(v => h('td', { text: v })));
+      body.insertRow().append(...[fmtTime(r.createdAt), s.day, sl ? sl.label : s.slotId, t ? t.name : '—', s.system, r.first + ' ' + r.last, r.source === 'online' ? 'Online' : 'Banco', SEAT_LABEL[r.status]].map(v => h('td', { text: v })),
+        h('td', {}, h('button', { type: 'button', class: 'secondary close-x', title: 'Cancella questa iscrizione', 'aria-label': 'Cancella l’iscrizione di ' + r.first + ' ' + r.last, onclick: () => purgeSeat(r, s), text: '✕' })));
     });
     $('#log').replaceChildren(rows.length ? table : h('p', { class: 'empty', text: 'Nessuna iscrizione per questo periodo.' }));
   }
