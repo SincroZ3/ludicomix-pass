@@ -42,6 +42,7 @@ const registerAiAssistant    = require('./routes/ai-assistant');
 const registerUiExtras       = require('./routes/ui-extras');
 const registerLudosteria     = require('./routes/ludosteria');
 const registerTaverna        = require('./routes/taverna');
+const registerVillage        = require('./routes/village');
 
 // ── DB helpers ───────────────────────────────────────────────────────────────────
 const dbAll = promisify(db.all.bind(db));
@@ -425,6 +426,8 @@ registerAiAssistant   (app, db, { requireAuth });
 registerUiExtras     (app, db, middlewares);
 registerLudosteria   (app, db, middlewares);
 registerTaverna      (app, db, middlewares);
+registerVillage      (app, middlewares);
+
 
 // ── Auth routes ─────────────────────────────────────────────────────────────────
 app.get('/', (req, res) => res.redirect(req.session.user ? '/home' : '/login'));
