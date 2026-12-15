@@ -34,7 +34,7 @@
   <form class="controls" id="controls" onsubmit="return false" aria-label="Giorno, fascia e vista">
     <label>Giorno<select id="f-day"></select></label>
     <label>Fascia oraria<select id="f-slot"></select></label>
-    <div class="seg" role="group" aria-label="Vista">
+    <div class="seg" role="group" aria-label="Vista"<%= mode === 'staff' ? ' hidden' : '' %>>
       <button type="button" id="v-3d" aria-pressed="true">Sala 3D</button>
       <button type="button" id="v-list" aria-pressed="false">Elenco</button>
     </div>
