@@ -10,6 +10,7 @@
  *   GET  /taverna/api/state        -> ?since=<rev>  stato completo (o {unchanged:true})
  *   POST /taverna/api/commit       -> { ops:[{t,op,id,data}] }
  *   GET  /taverna/api/export       -> backup JSON (organizer)
+ *   POST /taverna/api/purge-seat    -> { id } cancella per sempre una singola iscrizione (organizer)
  *   POST /taverna/api/purge-session -> { id } cancella per sempre una sessione e le sue iscrizioni (organizer)
  * Pubbliche (senza login, con limite di richieste):
  *   GET  /taverna-iscrizioni               -> pagina di iscrizione
@@ -572,6 +573,28 @@ module.exports = function registerTaverna(app, db, mw) {
     const d = await loadAll();
     res.set('Content-Disposition', 'attachment; filename="taverna-backup-' + new Date().toISOString().slice(0, 10) + '.json"');
     return { format: 'taverna-backup', version: 2, exportedAt: new Date().toISOString(), ...d };
+  }));
+
+  // Cancellazione definitiva di una singola iscrizione (per togliere i test dal registro). Solo organizzatori.
+  router.post('/api/purge-seat', requireOrganizer, handle(async (req) => {
+    const id = cleanId((req.body || {}).id);
+    const user = req.session.user;
+    await exclusive(async () => {
+      const r = await dbGet(`SELECT * FROM taverna_seats WHERE id=?`, [id]);
+      if (!r) throw new HttpError(404, 'Iscrizione non trovata.');
+      const rev = (await getRev()) + 1;
+      await dbRun('BEGIN');
+      try {
+        await dbRun(`DELETE FROM taverna_seats WHERE id=?`, [id]);
+        await dbRun(`UPDATE taverna_meta SET value=? WHERE key='rev'`, [String(rev)]);
+        await dbRun('COMMIT');
+      } catch (e) {
+        await dbRun('ROLLBACK').catch(() => {});
+        throw e;
+      }
+      logAction(user.id || null, 'TAVERNA', 'taverna', null, 'Cancellata definitivamente l’iscrizione di ' + r.first + ' ' + r.last);
+    });
+    return await state(0);
   }));
 
   // Cancellazione definitiva di una singola sessione e di tutte le sue iscrizioni (per togliere i test dalle statistiche).
