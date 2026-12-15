@@ -9,24 +9,12 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{--wood-d:#2f1c10;--wood:#5a3a22;--parch:#f6ebd2;--parch-d:#e6d3a8;--ink:#2d1b0e;--soft:#6b5238;--gold:#c9972b;--ember:#b5471f;--moss:#3f6b2f;--line:#cdb88a}
 body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);min-height:100vh;line-height:1.5;background-color:#3a2415;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 2px,transparent 2px 130px),repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 8px)}
-.site-head{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.55rem .9rem;background:linear-gradient(180deg,#2f1c10,#3a2415);border-bottom:2px solid #1c100a;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-.site-head .brand{display:flex;align-items:center;gap:.65rem;min-width:0;text-decoration:none;color:#f8e3b0}
-.site-head .brand img{width:46px;height:46px;flex:none;object-fit:contain}
-.site-head .brand strong{display:block;font:800 clamp(.95rem,3.6vw,1.3rem)/1.15 Georgia,'Palatino Linotype',serif;text-wrap:balance}
-.site-head .brand small{display:block;color:#d9c08c;font-size:.74rem}
-.head-nav{display:flex;align-items:center;gap:.5rem;margin-left:auto}
-.head-nav a{display:inline-flex;align-items:center;gap:.35rem;padding:.38rem .95rem;border-radius:999px;background:rgba(255,255,255,.1);border:1.5px solid rgba(201,151,43,.5);color:#f8e3b0;font-size:.78rem;font-weight:700;letter-spacing:.3px;text-decoration:none;white-space:nowrap;transition:background .15s}
-.head-nav a:hover,.head-nav a:focus-visible{background:rgba(255,255,255,.2)}
-.head-nav a.active-nav{background:#c9972b;border-color:#c9972b;color:#2a1808}
-.site-head .btn-menu{display:none;width:46px;min-height:46px;height:46px;padding:0;margin:0;border-radius:12px;background:#2f1c10;border:2.5px solid #c9972b;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,.4)}
-.btn-menu svg{width:22px;height:22px;stroke:#c9972b;stroke-width:2.5;fill:none;stroke-linecap:round}
-@media(max-width:700px){
-.site-head .btn-menu{display:flex}
-.head-nav{display:none;position:absolute;top:100%;left:.5rem;right:.5rem;margin:.4rem 0 0;padding:.6rem;flex-direction:column;align-items:stretch;gap:.4rem;background:#2f1c10;border:2px solid #5a3a22;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
-.head-nav.open{display:flex}
-.head-nav a{padding:.75rem 1rem;border-radius:12px;font-size:.92rem}
-}
-.intro{padding:1.4rem 1rem 1rem;text-align:center;color:#f8e3b0}
+.site-head{display:flex;align-items:center;gap:.7rem;padding:.55rem .9rem 1.6rem;background:linear-gradient(to bottom,rgba(47,28,16,.94) 55%,rgba(47,28,16,0))}
+.site-head img{width:48px;height:48px;flex:none;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+.site-head strong{display:block;font:800 clamp(.95rem,3.6vw,1.3rem)/1.15 Georgia,'Palatino Linotype',serif;color:#f8e3b0;text-wrap:balance}
+.site-head small{display:block;color:#d9c08c;font-size:.74rem}
+@media(max-width:700px){.site-head{padding:.45rem .6rem 1.2rem}.site-head img{width:38px;height:38px}}
+.intro{padding:.4rem 1rem 1rem;text-align:center;color:#f8e3b0}
 .intro h1{font:800 clamp(1.4rem,5vw,2rem) Georgia,'Palatino Linotype',serif;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 .intro p{max-width:620px;margin:.5rem auto 0;color:#e8d3a2;font-size:.95rem}
 main{max-width:860px;margin:0 auto;padding:0 1rem 3rem}
@@ -72,15 +60,8 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
 </head>
 <body>
 <header class="site-head">
-<a class="brand" href="/taverna-iscrizioni"><img src="data:image/png;base64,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" alt="" width="46" height="46"><span><strong>Taverna del Ciuchino Volante</strong><small>Iscrizioni ai tavoli di gioco di ruolo</small></span></a>
-<nav class="head-nav" id="head-nav" aria-label="Navigazione">
-<a href="/taverna-iscrizioni">&#127866; Sala 3D</a>
-<a href="/taverna-iscrizioni/classica" class="active-nav" aria-current="page">&#128203; Elenco</a>
-<a href="/mappa-pubblica">&#128506;&#65039; Mappa</a>
-<a href="/programma">&#128197; Programma</a>
-<a href="/ospiti">&#127908; Ospiti</a>
-</nav>
-<button type="button" class="btn-menu" id="btn-menu" aria-label="Menu" aria-expanded="false" aria-controls="head-nav"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+<img src="/taverna-sala/taverna-logo.png" alt="" width="48" height="48">
+<div><strong>Taverna del Ciuchino Volante</strong><small>Iscrizioni ai tavoli di gioco di ruolo</small></div>
 </header>
 <section class="intro">
 <h1>Iscrizioni ai tavoli</h1>
@@ -122,15 +103,6 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
 </div>
 </dialog>
 
-<script>
-(function () {
-  var menuBtn = document.getElementById('btn-menu'), nav = document.getElementById('head-nav');
-  function setMenu(open) { nav.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', String(open)); }
-  menuBtn.addEventListener('click', function (e) { e.stopPropagation(); setMenu(!nav.classList.contains('open')); });
-  document.addEventListener('click', function (e) { if (!nav.contains(e.target)) setMenu(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
-})();
-</script>
 <script>
 (function () {
   var $ = function (s) { return document.querySelector(s); };
