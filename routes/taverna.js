@@ -38,7 +38,7 @@ const SESSION_STATUS = ['programmata', 'in_corso', 'conclusa', 'annullata'];
 const SEAT_STATUS = ['iscritto', 'presente', 'assente', 'annullato'];
 const ACTIVE_SEAT = ['iscritto', 'presente'];
 // Aspetto della figurina in sala: 8 cifre, nessun dato personale (stessa regola di public/taverna-sala/js/avatar.js)
-const AVATAR_RE = /^[0-5][0-7][0-4][0-6][0-6][0-9][0-2][0-4]$/;
+const AVATAR_RE = /^[0-9a-z]{8,10}$/;
 const anonKey = id => crypto.createHash('sha256').update('taverna-k:' + id).digest('hex').slice(0, 10);
 const DEFAULT_SLOTS = [
   { id: 'mattina', label: 'Fascia mattina', start: '10:00', end: '14:00' },
