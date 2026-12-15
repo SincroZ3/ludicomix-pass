@@ -15,6 +15,10 @@
  *   GET  /taverna-iscrizioni/api/sessions  -> sessioni aperte con posti liberi (senza nomi)
  *   POST /taverna-iscrizioni/api/iscriviti -> { sessionId, first, last, email, phone }
  *   POST /taverna-iscrizioni/api/annulla   -> { token }
+ *   GET  /taverna-iscrizioni/api/scena     -> sala 3D: tavoli, sessioni e occupanti anonimi (mai nomi)
+ *   POST /taverna-iscrizioni/api/avatar    -> { token, avatar } cambia l'aspetto della propria figurina
+ *   GET  /taverna-iscrizioni/classica      -> la pagina a elenco di prima (resta come ripiego)
+ * Staff, in più: GET /taverna/sala -> la stessa sala 3D con il pannello di gestione.
  *
  * Tipi di operazione (t): table | session | seat | master | config | slots ; op: put | del
  * Tabelle: taverna_tables, taverna_sessions, taverna_seats, taverna_slots, taverna_masters, taverna_meta.
@@ -33,6 +37,9 @@ const TABLE_W = 2, TABLE_H = 4;
 const SESSION_STATUS = ['programmata', 'in_corso', 'conclusa', 'annullata'];
 const SEAT_STATUS = ['iscritto', 'presente', 'assente', 'annullato'];
 const ACTIVE_SEAT = ['iscritto', 'presente'];
+// Aspetto della figurina in sala: 8 cifre, nessun dato personale (stessa regola di public/taverna-sala/js/avatar.js)
+const AVATAR_RE = /^[0-5][0-7][0-4][0-6][0-6][0-9][0-2][0-4]$/;
+const anonKey = id => crypto.createHash('sha256').update('taverna-k:' + id).digest('hex').slice(0, 10);
 const DEFAULT_SLOTS = [
   { id: 'mattina', label: 'Fascia mattina', start: '10:00', end: '14:00' },
   { id: 'pomeriggio', label: 'Fascia pomeriggio', start: '14:00', end: '19:30' },
@@ -99,6 +106,8 @@ module.exports = function registerTaverna(app, db, mw) {
       id TEXT PRIMARY KEY, session_id TEXT NOT NULL, first TEXT NOT NULL, last TEXT NOT NULL, email TEXT, phone TEXT,
       source TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'iscritto', token TEXT, created_at TEXT NOT NULL,
       checked_in_at TEXT, created_by TEXT)`);
+    const seatCols = await dbAll(`PRAGMA table_info(taverna_seats)`);
+    if (!seatCols.some(c => c.name === 'avatar')) await dbRun(`ALTER TABLE taverna_seats ADD COLUMN avatar TEXT`);
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_taverna_sessions_day ON taverna_sessions(day, slot_id)`);
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_taverna_seats_session ON taverna_seats(session_id, status)`);
     await dbRun(`CREATE UNIQUE INDEX IF NOT EXISTS idx_taverna_seats_token ON taverna_seats(token)`);
@@ -137,6 +146,7 @@ module.exports = function registerTaverna(app, db, mw) {
       seats: seats.map(r => ({
         id: r.id, sessionId: r.session_id, first: r.first, last: r.last, email: r.email || '', phone: r.phone || '',
         source: r.source, status: r.status, createdAt: r.created_at, checkedInAt: r.checked_in_at, createdBy: r.created_by || '',
+        avatar: AVATAR_RE.test(r.avatar || '') ? r.avatar : '', k: anonKey(r.id),
       })),
     };
   }
@@ -347,6 +357,7 @@ module.exports = function registerTaverna(app, db, mw) {
           const rec = {
             id, session_id: session.id, first, last, email, phone, source: opts.public ? 'online' : 'banco', status,
             token: crypto.randomBytes(16).toString('hex'), created_at: stamp, checked_in_at: status === 'presente' ? stamp : null, created_by: who,
+            avatar: typeof d.avatar === 'string' && AVATAR_RE.test(d.avatar) ? d.avatar : '',
           };
           seats.set(id, rec); dirty.seats.add(id); created.push(rec);
           log.push('Iscrizione: ' + first + ' ' + last + ' (' + rec.source + ')');
@@ -356,6 +367,10 @@ module.exports = function registerTaverna(app, db, mw) {
           if (d.last !== undefined) rec.last = str(d.last, 80, 'cognome', true);
           if (d.email !== undefined) rec.email = str(d.email, 160, 'email');
           if (d.phone !== undefined) rec.phone = str(d.phone, 40, 'telefono');
+          if (d.avatar !== undefined) {
+            if (typeof d.avatar !== 'string' || (d.avatar !== '' && !AVATAR_RE.test(d.avatar))) throw new HttpError(400, 'Aspetto della figurina non valido.');
+            rec.avatar = d.avatar;
+          }
           if (d.status !== undefined) {
             if (!SEAT_STATUS.includes(d.status)) throw new HttpError(400, 'Stato non valido.');
             if (!ACTIVE_SEAT.includes(old.status) && ACTIVE_SEAT.includes(d.status)) {
@@ -367,7 +382,7 @@ module.exports = function registerTaverna(app, db, mw) {
             if (d.status === 'iscritto') rec.checked_in_at = null;
           }
           seats.set(id, rec); dirty.seats.add(id);
-          log.push('Giocatore ' + rec.first + ' ' + rec.last + ': ' + rec.status);
+          log.push('Giocatore ' + rec.first + ' ' + rec.last + ': ' + (d.avatar !== undefined && d.status === undefined ? 'cambiato aspetto della figurina' : rec.status));
         }
 
       } else if (op.t === 'seat' && op.op === 'del') {
@@ -418,11 +433,11 @@ module.exports = function registerTaverna(app, db, mw) {
       }
       for (const id of dirty.seats) {
         const r = seats.get(id);
-        await dbRun(`INSERT INTO taverna_seats(id,session_id,first,last,email,phone,source,status,token,created_at,checked_in_at,created_by)
-          VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+        await dbRun(`INSERT INTO taverna_seats(id,session_id,first,last,email,phone,source,status,token,created_at,checked_in_at,created_by,avatar)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
           ON CONFLICT(id) DO UPDATE SET first=excluded.first, last=excluded.last, email=excluded.email, phone=excluded.phone,
-          status=excluded.status, checked_in_at=excluded.checked_in_at`,
-          [r.id, r.session_id, r.first, r.last, r.email || '', r.phone || '', r.source, r.status, r.token, r.created_at, r.checked_in_at, r.created_by]);
+          status=excluded.status, checked_in_at=excluded.checked_in_at, avatar=excluded.avatar`,
+          [r.id, r.session_id, r.first, r.last, r.email || '', r.phone || '', r.source, r.status, r.token, r.created_at, r.checked_in_at, r.created_by, r.avatar || '']);
       }
       await dbRun(`UPDATE taverna_meta SET value=? WHERE key='rev'`, [String(rev)]);
       await dbRun('COMMIT');
@@ -471,7 +486,39 @@ module.exports = function registerTaverna(app, db, mw) {
       .sort((a, b) => a.day.localeCompare(b.day) || a.start.localeCompare(b.start) || a.tableName.localeCompare(b.tableName, 'it'));
   }
 
-  app.get('/taverna-iscrizioni', (req, res) => res.render('taverna-iscrizioni'));
+  // Sala 3D: tutto ciò che serve a disegnare la taverna, senza alcun dato personale.
+  // Gli occupanti sono solo { k: chiave anonima, a: aspetto }; k non è il codice di annullamento.
+  async function publicScene() {
+    const all = await loadAll();
+    const today = todayRome();
+    const slotMap = new Map(all.slots.map(s => [s.id, s]));
+    const tableMap = new Map(all.tables.map(t => [t.id, t]));
+    const occ = new Map();
+    all.seats.filter(r => ACTIVE_SEAT.includes(r.status)).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)) || a.id.localeCompare(b.id))
+      .forEach(r => { if (!occ.has(r.sessionId)) occ.set(r.sessionId, []); occ.get(r.sessionId).push({ k: r.k, a: r.avatar }); });
+    const sessions = all.sessions
+      .filter(s => s.online && ['programmata', 'in_corso', 'conclusa'].includes(s.status) && s.day >= today && tableMap.has(s.tableId) && slotMap.has(s.slotId))
+      .map(s => {
+        const slot = slotMap.get(s.slotId), list = occ.get(s.id) || [];
+        return {
+          id: s.id, tableId: s.tableId, tableName: tableMap.get(s.tableId).name, day: s.day, slotId: s.slotId, slotLabel: slot.label, start: slot.start, end: slot.end,
+          system: s.system, title: s.title, master: s.master, notes: s.notes, minAge: s.minAge || 0, status: s.status,
+          seats: s.seats, free: Math.max(0, s.seats - list.length), masterAvatar: '', occupants: list.slice(0, s.seats),
+        };
+      })
+      .sort((a, b) => a.day.localeCompare(b.day) || a.start.localeCompare(b.start) || a.tableName.localeCompare(b.tableName, 'it', { numeric: true }));
+    const parts = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' }).format(new Date()).split(' ');
+    return {
+      now: { day: parts[0], time: parts[1] }, grid: all.grid, slots: all.slots.map(s => ({ id: s.id, label: s.label, start: s.start, end: s.end })),
+      tables: all.tables.filter(t => t.gx !== null && t.gx !== undefined).map(t => ({ id: t.id, name: t.name, seats: t.seats, gx: t.gx, gy: t.gy, rot: t.rot })),
+      sessions,
+    };
+  }
+
+  // Nuova pagina con la sala 3D; quella a elenco di prima resta raggiungibile come ripiego.
+  app.get('/taverna-iscrizioni', (req, res) => res.render('taverna-sala', { mode: 'public' }));
+  app.get('/taverna-iscrizioni/classica', (req, res) => res.render('taverna-iscrizioni'));
+  app.get('/taverna-iscrizioni/api/scena', publicRead, handle(async () => publicScene()));
   app.get('/taverna-iscrizioni/api/sessions', publicRead, handle(async () => ({ sessions: await publicSessions() })));
   app.post('/taverna-iscrizioni/api/iscriviti', publicWrite, handle(async (req) => {
     const b = req.body || {};
@@ -481,7 +528,17 @@ module.exports = function registerTaverna(app, db, mw) {
       [{ t: 'seat', op: 'put', id, data: { sessionId: b.sessionId, first: b.first, last: b.last, email: b.email, phone: b.phone } }],
       { username: 'online' }, null, { public: true }));
     const rec = out.created[0];
-    return { ok: true, token: rec.token, first: rec.first, last: rec.last };
+    return { ok: true, token: rec.token, first: rec.first, last: rec.last, k: anonKey(rec.id) };
+  }));
+  app.post('/taverna-iscrizioni/api/avatar', publicWrite, handle(async (req) => {
+    const b = req.body || {};
+    const token = typeof b.token === 'string' ? b.token : '';
+    if (!/^[a-f0-9]{32}$/.test(token)) throw new HttpError(400, 'Codice non valido.');
+    if (typeof b.avatar !== 'string' || !AVATAR_RE.test(b.avatar)) throw new HttpError(400, 'Aspetto della figurina non valido.');
+    const row = await dbGet(`SELECT id, status FROM taverna_seats WHERE token=?`, [token]);
+    if (!row || !ACTIVE_SEAT.includes(row.status)) throw new HttpError(404, 'Iscrizione non trovata.');
+    await exclusive(() => applyOps([{ t: 'seat', op: 'put', id: row.id, data: { avatar: b.avatar } }], { username: 'online' }, null, {}));
+    return { ok: true };
   }));
   app.post('/taverna-iscrizioni/api/annulla', publicWrite, handle(async (req) => {
     const token = typeof (req.body || {}).token === 'string' ? req.body.token : '';
@@ -511,6 +568,7 @@ module.exports = function registerTaverna(app, db, mw) {
     return { format: 'taverna-backup', version: 2, exportedAt: new Date().toISOString(), ...d };
   }));
 
+  router.get('/sala', (req, res) => { res.set('Cache-Control', 'no-cache'); res.render('taverna-sala', { mode: 'staff' }); });
   router.get('/', (req, res) => {
     if (!req.originalUrl.split('?')[0].endsWith('/')) return res.redirect(301, '/taverna/');
     res.set('Cache-Control', 'no-cache');
