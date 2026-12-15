@@ -29,9 +29,10 @@ function chairGeometry() {
   return b.build();
 }
 function screenGeometry() { // schermo del master
+  // le fasce dorate sono appena più larghe e alte del pannello: nessuna faccia coincide con un'altra (niente sfarfallio sui bordi)
   const b = new Builder(), c = 0x7a2a22, g = 0xc9972b;
-  b.box(0.42, 0.24, 0.015, 0, 0.12, 0, c); b.box(0.42, 0.03, 0.018, 0, 0.225, 0, g);
-  [-1, 1].forEach(s => { b.box(0.26, 0.24, 0.015, s * 0.32, 0.12, -0.07, c, s * 0.6); b.box(0.26, 0.03, 0.018, s * 0.32, 0.225, -0.07, g, s * 0.6); });
+  b.box(0.42, 0.24, 0.015, 0, 0.12, 0, c); b.box(0.43, 0.03, 0.02, 0, 0.228, 0, g);
+  [-1, 1].forEach(s => { b.box(0.26, 0.24, 0.015, s * 0.32, 0.12, -0.07, c, s * 0.6); b.box(0.27, 0.03, 0.02, s * 0.32, 0.228, -0.07, g, s * 0.6); });
   return b.build();
 }
 function sheetGeometry() { const b = new Builder(); b.box(0.17, 0.006, 0.23, 0, 0.003, 0, 0xeadfbe); b.box(0.11, 0.007, 0.012, 0, 0.004, -0.07, 0x6b5238); b.box(0.11, 0.007, 0.012, 0, 0.004, -0.03, 0x8a7350); b.box(0.07, 0.007, 0.012, -0.02, 0.004, 0.01, 0x8a7350); return b.build(); }
@@ -439,6 +440,11 @@ export class TavernScene {
           if (idx >= 0) { this.seatNow(T, w.k, w.code, idx, w.me, true); if (w.me) this.onArrive(T.id); }
         }
       }
+    }
+    // la porta si apre se qualcuno sta per attraversarla (in entrata o in uscita) e si richiude dopo il passaggio
+    if (this.room.setDoorOpen) {
+      const rb = this.room.bounds, dz = this.room.door.spawn.z;
+      this.room.setDoorOpen(this.walkers.some(w => w.av.visible && w.av.position.x > rb.x1 - 2.4 && Math.abs(w.av.position.z - dz) < 1.8));
     }
   }
 

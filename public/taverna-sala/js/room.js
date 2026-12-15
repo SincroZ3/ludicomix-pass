@@ -398,8 +398,8 @@ export function buildRoom(grid) {
       smallFl.setMatrixAt(i, fm);
     }
     smallFl.instanceMatrix.needsUpdate = true;
-    // porta: si apre se qualcuno (che non è seduto) sta per attraversarla, poi si richiude
-    if (doorBusy()) doorHold = 0.6; else doorHold = Math.max(0, doorHold - dt);
+    // porta: si apre quando la scena segnala un passaggio, poi si richiude
+    if (doorWant) doorHold = 0.6; else doorHold = Math.max(0, doorHold - dt);
     doorOpen += Math.max(-dt * 1.6, Math.min(dt * 1.6, (doorHold > 0 ? 1 : 0) - doorOpen));
     const de = doorOpen * doorOpen * (3 - 2 * doorOpen);
     doorPivot.rotation.y = -1.75 * de;
@@ -412,21 +412,8 @@ export function buildRoom(grid) {
     ku.inner.rotation.y = Math.sin(time * 0.35) * 0.35;
   }
 
-  let fireBase = 34, chBase = 13, doorBase = 9, doorOpen = 0, doorHold = 0;
-  function doorBusy() {
-    const sc = group.parent;
-    if (!sc) return false;
-    for (const g of sc.children) {
-      if (!g.isGroup || g === group) continue;
-      for (const av of g.children) {
-        const u = av.userData;
-        if (!u || !u.inner || u.seated || !av.visible) continue;
-        const p = av.position;
-        if (p.x > x1 - 2.4 && p.x < x1 + T + 3 && Math.abs(p.z - zd) < 1.8) return true;
-      }
-    }
-    return false;
-  }
+  let fireBase = 34, chBase = 13, doorBase = 9, doorOpen = 0, doorHold = 0, doorWant = false;
+  function setDoorOpen(v) { doorWant = !!v; } // chiamata dalla scena: true finché qualcuno sta attraversando la porta
   function setDaylight(hour) {
     const d = hour < 12.5 ? { pane: 0xbfe2ff, glow: 0xdcefff, light: 0xcfe6ff, li: 10, hemi: 0.62, key: 0.85 }
       : hour < 17 ? { pane: 0xffd48a, glow: 0xffe6b8, light: 0xffd9a0, li: 9, hemi: 0.55, key: 0.72 }
@@ -441,7 +428,7 @@ export function buildRoom(grid) {
   }
 
   return {
-    group, update, setDaylight, setShadows, dispose, obstacles, mugGeo,
+    group, update, setDaylight, setShadows, setDoorOpen, dispose, obstacles, mugGeo,
     bounds: { x0, x1, z0, z1, H },
     area: { W, D },
     door: { spawn: new THREE.Vector3(x1 + T + 1.7, 0, zd), inside: new THREE.Vector3(x1 - 0.9, 0, zd) },
