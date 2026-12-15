@@ -244,11 +244,23 @@
     if (s.status === 'conclusa') acts.push(btn('Riapri', () => setStatus('in_corso'), 'secondary'));
     if (s.status === 'annullata') acts.push(btn('Ripristina', () => setStatus('programmata'), 'secondary'));
     if (s.status === 'programmata' || s.status === 'in_corso') acts.push(btn('Annulla sessione', () => setStatus('annullata', 'Annullare la sessione?'), 'secondary'));
-    if (!taken) acts.push(btn('Elimina sessione', async () => {
-      if (!confirm('Eliminare definitivamente la sessione?')) return;
+    if (!taken || s.status === 'annullata') acts.push(btn('Elimina sessione', async () => {
+      const q = taken ? 'Eliminare la sessione annullata? Le ' + taken + ' iscrizioni ancora attive verranno annullate.' : 'Eliminare la sessione? Non comparirà più nel gestionale né nelle statistiche.';
+      if (!confirm(q)) return;
       const r = await act(() => commit([{ t: 'session', op: 'del', id: s.id }]), 'Sessione eliminata.');
       if (r) sessDlg.close();
     }, 'secondary'));
+    acts.push(btn('Cancella i dati', async () => {
+      const n = (seatsBy.get(s.id) || []).length;
+      if (!confirm('CANCELLAZIONE DEFINITIVA\n\nLa sessione «' + (s.title || s.system) + '» del ' + fmtDay(s.day) + ' e le sue ' + n + ' iscrizioni (nomi, email, telefoni) verranno eliminate dal database e dalle statistiche. Non si può annullare.\n\nProcedere?')) return;
+      try {
+        const d = await call('/taverna/api/purge-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: s.id }) });
+        if (!Array.isArray(d.tables)) throw new Error('Sessione scaduta: ricarica la pagina.');
+        S = d; indexState(); renderAll(); setSync('ok');
+        sessDlg.close();
+        notify('Sessione cancellata, con ' + d.removedSeats + (d.removedSeats === 1 ? ' iscrizione.' : ' iscrizioni.'));
+      } catch (e) { notify(e.status === 403 ? 'Solo gli organizzatori possono cancellare definitivamente i dati.' : (e.message || 'Operazione non riuscita.')); }
+    }, 'secondary danger'));
     $('#sess-actions').replaceChildren(...acts);
     const timing = [];
     timing.push('Stato: ' + STATUS_LABEL[s.status]);
