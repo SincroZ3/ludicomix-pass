@@ -52,19 +52,23 @@ function wall(b, rng, axis, a0, a1, fixed, out, opts = {}) {
   const place = (u, y, dep, su, sy, sd, color, rot = 0) => (axis === 'x'
     ? b.box(su, sy, sd, u, y, fixed + out * dep, color, 0, 0, rot)
     : b.box(sd, sy, su, fixed + out * dep, y, u, color, 0, rot, 0));
-  const len = a1 - a0, base = 1.02;
+  // Nessuna faccia di due pezzi diversi deve stare sullo stesso piano (altrimenti sfarfalla):
+  // gli elementi interni sono più corti/sottili dei travi che li racchiudono, e i muri laterali
+  // sono 1,2 cm più bassi di quello di fondo dove si incontrano negli angoli.
+  const len = a1 - a0, base = 1.02, top = H - (opts.hOff || 0);
+  const yb = base + 0.04, yt = top - 0.04;
   stoneRun(place, rng, a0, a1, 0, 3, 0.34, T / 2);
-  place((a0 + a1) / 2, (base + H) / 2, T * 0.35 + 0.06, len, H - base, T * 0.7, jitter(PLASTER, rng, 0.03));
+  place((a0 + a1) / 2, (yb + yt) / 2, 0.15, len, yt - yb, 0.18, jitter(PLASTER, rng, 0.03));
   place((a0 + a1) / 2, base + 0.07, T / 2 - 0.03, len, 0.14, T, WOOD_D);
-  place((a0 + a1) / 2, H - 0.11, T / 2 - 0.03, len, 0.22, T, WOOD_D);
+  place((a0 + a1) / 2, top - 0.11, T / 2 - 0.03, len, 0.22, T, WOOD_D);
   const n = Math.max(1, Math.round(len / 2.3));
   for (let i = 0; i <= n; i++) {
     const u = a0 + 0.09 + (len - 0.18) * (i / n);
-    place(u, (base + H) / 2, T / 2 - 0.03, 0.18, H - base, T, jitter(WOOD_D, rng, 0.03));
+    place(u, (base + top) / 2, T / 2 - 0.03, 0.18, top - base - 0.04, T - 0.04, jitter(WOOD_D, rng, 0.03));
     if (i < n && !opts.noBrace && (i + (opts.braceShift || 0)) % 2 === 0) {
       const span = (len - 0.18) / n, mid = u + span / 2;
       const ang = Math.atan2(H - base - 0.5, span - 0.2) * (i % 4 === 0 ? 1 : -1);
-      place(mid, (base + H) / 2, 0.02, Math.hypot(span - 0.2, H - base - 0.5), 0.12, 0.1, jitter(WOOD_D, rng, 0.03), axis === 'x' ? ang : -ang);
+      place(mid, (base + top) / 2, 0.0, Math.hypot(span - 0.2, H - base - 0.5), 0.12, 0.1, jitter(WOOD_D, rng, 0.03), axis === 'x' ? ang : -ang);
     }
   }
 }
@@ -93,17 +97,25 @@ export function buildRoom(grid) {
 
   // ── muri ───────────────────────────────────────────────────────────────────
   wall(shell, rng, 'x', x0 - T, x1 + T, z0, -1, { braceShift: 1 });
-  wall(shell, rng, 'z', z0, z1, x0, -1);
-  wall(shell, rng, 'z', z0, zd - 0.65, x1, 1, { braceShift: 1 });
-  wall(shell, rng, 'z', zd + 0.65, z1, x1, 1, { noBrace: true });
+  wall(shell, rng, 'z', z0, z1, x0, -1, { hOff: 0.012 });
+  wall(shell, rng, 'z', z0, zd - 0.65, x1, 1, { braceShift: 1, hOff: 0.012 });
+  wall(shell, rng, 'z', zd + 0.65, z1, x1, 1, { noBrace: true, hOff: 0.012 });
   shell.box(T, H - 2.2, 1.3, x1 + T / 2 - 0.03, (H + 2.2) / 2, zd, WOOD_D);          // architrave sopra la porta
-  shell.box(T * 0.7, H - 2.45, 1.3, x1 + T * 0.35 + 0.06, (H + 2.45) / 2, zd, PLASTER);
+  shell.box(T * 0.6, 0.69, 1.3, x1 + 0.165, 2.815, zd, PLASTER);
 
-  // porta aperta verso l'interno, con bande di ferro
-  for (let i = 0; i < 4; i++) props.box(0.3, 2.1, 0.07, x1 - 0.2 - i * 0.31, 1.07, zd - 0.7, jitter(0x6a4424, rng, 0.05));
-  props.box(1.22, 0.07, 0.085, x1 - 0.66, 0.5, zd - 0.7, IRON);
-  props.box(1.22, 0.07, 0.085, x1 - 0.66, 1.65, zd - 0.7, IRON);
-  props.box(0.06, 0.06, 0.12, x1 - 1.15, 1.05, zd - 0.69, 0xb08a3a);
+  // porta: anta vera, incernierata sul lato lontano, chiusa di default (si apre quando qualcuno la attraversa)
+  const doorPivot = new THREE.Group();
+  doorPivot.position.set(x1 + 0.12, 0, zd - 0.65);
+  {
+    const db = new Builder();
+    for (let i = 0; i < 4; i++) db.box(0.07, 2.1, 0.318, 0, 1.07, 0.16 + i * 0.325, jitter(0x6a4424, rng, 0.05));
+    db.box(0.088, 0.07, 1.3, 0, 0.5, 0.65, IRON);
+    db.box(0.088, 0.07, 1.3, 0, 1.65, 0.65, IRON);
+    db.box(0.12, 0.06, 0.06, 0, 1.05, 1.18, 0xb08a3a);
+    const leaf = db.mesh(MAT); leaf.castShadow = true; leaf.receiveShadow = true;
+    doorPivot.add(leaf);
+  }
+  group.add(doorPivot);
   obstacles.push([x1 - 1.4, zd - 0.9, x1, zd - 0.55]);
   // soglia e vialetto esterno
   shell.box(2.6, 0.45, 2.0, x1 + T + 1.3, -0.305, zd, 0x3a342e);
@@ -121,15 +133,15 @@ export function buildRoom(grid) {
   [-xw, xw].forEach(x => {
     panes.box(0.9, 1.0, 0.02, x, 2.05, z0 - 0.04, 0xffffff);
     props.box(1.12, 0.1, 0.12, x, 2.6, z0 - 0.0, WOOD_D); props.box(1.12, 0.1, 0.16, x, 1.5, z0 + 0.02, WOOD_D);
-    props.box(0.1, 1.2, 0.12, x - 0.51, 2.05, z0, WOOD_D); props.box(0.1, 1.2, 0.12, x + 0.51, 2.05, z0, WOOD_D);
+    props.box(0.1, 1.18, 0.13, x - 0.5, 2.05, z0, WOOD_D); props.box(0.1, 1.18, 0.13, x + 0.5, 2.05, z0, WOOD_D);
     for (let i = -1; i <= 1; i++) props.box(0.025, 1.0, 0.03, x + i * 0.225, 2.05, z0 - 0.01, IRON);
-    for (let i = -1; i <= 1; i++) props.box(0.9, 0.025, 0.03, x, 2.05 + i * 0.25, z0 - 0.01, IRON);
+    for (let i = -1; i <= 1; i++) props.box(0.9, 0.025, 0.034, x, 2.05 + i * 0.25, z0 - 0.01, IRON);
     if (Math.abs(x) + 1.15 < Math.min(-x0, x1) - 0.3) torch(x + Math.sign(x) * 1.15, 1.75, z0, 0, 1);
   });
   [-2.05, 2.05].forEach((x, i) => {
     props.box(0.62, 0.05, 0.05, x, 2.92, z0 + 0.05, IRON);
     props.box(0.52, 1.25, 0.02, x, 2.28, z0 + 0.05, i ? 0x8a2f3f : 0x2f5f8a);
-    props.box(0.52, 0.12, 0.025, x, 2.62, z0 + 0.052, 0xc9972b);
+    props.box(0.54, 0.12, 0.025, x, 2.62, z0 + 0.052, 0xc9972b);
     props.ico(0.11, 0, x, 2.25, z0 + 0.06, 0xc9972b, 1, 1, 0.2);
   });
   const midZ = (z0 + zd - 0.65) / 2;
@@ -253,8 +265,8 @@ export function buildRoom(grid) {
     put(0, yc + h / 2 + 0.05, 0.05, w + 0.24, 0.05, 0.05, IRON);
     put(-(w / 2 + 0.13), yc + h / 2 + 0.05, 0.05, 0.07, 0.07, 0.07, gold); put(w / 2 + 0.13, yc + h / 2 + 0.05, 0.05, 0.07, 0.07, 0.07, gold);
     put(0, yc, 0.045, w, h, 0.025, color);
-    put(0, yc + h / 2 - 0.07, 0.06, w, 0.1, 0.012, gold);
-    put(0, yc - h / 2 + 0.1, 0.06, w, 0.06, 0.012, gold);
+    put(0, yc + h / 2 - 0.07, 0.06, w + 0.02, 0.1, 0.012, gold);
+    put(0, yc - h / 2 + 0.1, 0.06, w + 0.02, 0.06, 0.012, gold);
     for (let i = 0; i < 5; i++) put(-w / 2 + 0.1 + i * (w - 0.2) / 4, yc - h / 2 - 0.05, 0.05, 0.03, 0.1, 0.03, gold);
     const ly = yc + 0.14, lz = base + sgn * 0.066, size = w * 0.78;
     if (back) logoPlane(u0, ly, lz, 0, size);
@@ -277,7 +289,7 @@ export function buildRoom(grid) {
   // luce che entra dalla porta
   const doorGlowMat = new THREE.MeshBasicMaterial({ color: 0xd8ecff, toneMapped: false, side: THREE.DoubleSide });
   const doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.2), doorGlowMat);
-  doorGlow.rotation.y = Math.PI / 2; doorGlow.position.set(x1 + T + 0.02, 1.1, zd);
+  doorGlow.rotation.y = Math.PI / 2; doorGlow.position.set(x1 + T + 0.02, 1.1, zd); doorGlow.visible = false;
   group.add(doorGlow);
 
   // insegna sopra il camino
@@ -384,6 +396,13 @@ export function buildRoom(grid) {
       smallFl.setMatrixAt(i, fm);
     }
     smallFl.instanceMatrix.needsUpdate = true;
+    // porta: si apre se qualcuno (che non è seduto) sta per attraversarla, poi si richiude
+    if (doorBusy()) doorHold = 0.6; else doorHold = Math.max(0, doorHold - dt);
+    doorOpen += Math.max(-dt * 1.6, Math.min(dt * 1.6, (doorHold > 0 ? 1 : 0) - doorOpen));
+    const de = doorOpen * doorOpen * (3 - 2 * doorOpen);
+    doorPivot.rotation.y = -1.75 * de;
+    doorGlow.visible = doorOpen > 0.02;
+    doorLight.intensity = doorBase * (0.12 + 0.88 * de);
     // l'oste asciuga un boccale
     const ku = keeper.userData;
     ku.armR.rotation.x = -1.25 + Math.sin(time * 2.2) * 0.08; ku.armR.rotation.z = -0.45;
@@ -391,12 +410,26 @@ export function buildRoom(grid) {
     ku.inner.rotation.y = Math.sin(time * 0.35) * 0.35;
   }
 
-  let fireBase = 34, chBase = 13;
+  let fireBase = 34, chBase = 13, doorBase = 9, doorOpen = 0, doorHold = 0;
+  function doorBusy() {
+    const sc = group.parent;
+    if (!sc) return false;
+    for (const g of sc.children) {
+      if (!g.isGroup || g === group) continue;
+      for (const av of g.children) {
+        const u = av.userData;
+        if (!u || !u.inner || u.seated || !av.visible) continue;
+        const p = av.position;
+        if (p.x > x1 - 2.4 && p.x < x1 + T + 3 && Math.abs(p.z - zd) < 1.8) return true;
+      }
+    }
+    return false;
+  }
   function setDaylight(hour) {
     const d = hour < 12.5 ? { pane: 0xbfe2ff, glow: 0xdcefff, light: 0xcfe6ff, li: 10, hemi: 0.62, key: 0.85 }
       : hour < 17 ? { pane: 0xffd48a, glow: 0xffe6b8, light: 0xffd9a0, li: 9, hemi: 0.55, key: 0.72 }
         : { pane: 0x2c3a6e, glow: 0x1c2648, light: 0x6a7ab8, li: 4, hemi: 0.4, key: 0.5 };
-    paneMat.color.set(d.pane); doorGlowMat.color.set(d.glow); doorLight.color.set(d.light); doorLight.intensity = d.li;
+    paneMat.color.set(d.pane); doorGlowMat.color.set(d.glow); doorLight.color.set(d.light); doorBase = d.li;
     hemi.intensity = d.hemi; key.intensity = d.key;
   }
   function setShadows(on) { key.castShadow = on; }
