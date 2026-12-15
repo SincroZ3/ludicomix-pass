@@ -11,9 +11,14 @@
 <link rel="stylesheet" href="/taverna-sala/css/style.css?v=1">
 <style>
 /* intestazione nello stile della mappa pubblica: barra piccola che sfuma verso il trasparente, logo a sinistra con il nome accanto */
-.top{background:linear-gradient(to bottom,rgba(47,28,16,.96) 55%,rgba(47,28,16,0));border-bottom:0;padding:.55rem .9rem 1.1rem}
+.top{background:linear-gradient(to bottom,rgba(47,28,16,.94) 55%,rgba(47,28,16,0));border-bottom:0;padding:.55rem .9rem 1.6rem}
+.top .brand,.top .controls{pointer-events:auto}
 .brand .logo-img{width:48px;height:48px;flex:none;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
-@media (max-width:760px){.top{padding:.45rem .6rem .9rem}.brand .logo-img{width:38px;height:38px}}
+/* vista pubblica 3D: la barra sta sopra la scena e sfuma sulla scena stessa */
+body.view-3d:not(.mode-staff) .top{position:absolute;top:0;left:0;right:0;z-index:20;pointer-events:none}
+body.view-3d:not(.mode-staff) .tools,body.view-3d:not(.mode-staff) .hint{top:calc(var(--head-h,84px) + 4px)}
+@media (min-width:761px){body.view-3d:not(.mode-staff) .panel{padding-top:calc(var(--head-h,84px) + 4px)}}
+@media (max-width:760px){.top{padding:.45rem .6rem 1.2rem}.brand .logo-img{width:38px;height:38px}}
 </style>
 <!-- Three.js servito dal portale stesso (nessun CDN), versione fissata 0.187.0 -->
 <script type="importmap">
@@ -34,7 +39,7 @@
 
 <header class="top">
   <div class="brand">
-    <img class="logo-img" alt="" width="48" height="48" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFgAAABYCAMAAABGS8AGAAAASFBMVEXKp4qyknaKcVsAAAB0XkpDNSdcSji8m4E5LCDAnH5paGdvXk9eUkdwLy7///9QRjxpaDynV1eDbl2kpFr/f3///38A/wBAOTH3kmf3AAAAGHRSTlP+/vUA+////v//CJdkEAFUFgOyAwICAUPrGhAeAAAHWUlEQVR42rUZh5bcNgwkIAgUtXvNjpP//9OgsEqibu2XyOXKSkNoCAwKwzJcb8sD/+x6LvuAFEbg9+VH+LPrsXzeAS8Lwh8ZHH4sP++BATACxCh/TxfMrijmyNvOgfflU24LQPg6B3YvICwjySPw1/IIKDYDY4DvLwTBZUUGDE/Z+RuLMQgTrKQpsr5/iLcGIxELvjy3/DUFflueACSWMI6mpTtkVi7EnI+Bix74/X2XhTMJqcM90lIwof0vXNCy/30NvAvDYvAtu81SuW/tfkR15XAJ/HP5ADX4u6uiEenbhfxS8rIfXZBU4P39RdyMDuJn+W5Hlh80rvcReP+1LA/5kOLRrDMiFHdQ2uov5WEx+yku69Bh3/cvfYE3wZTAgOFpaE/2tjpu93p+vyI/BPb9U0CzxR8PTIBqgd+TN2rYrYYgPkMkZnTm+mLCOT4yFfvn8/mweFBzC2p5IJ1cxD813OI/bVn0KHw8P/ZAjiUBhHDeeHv6zLM+z0w9PyXKEaLdEZQqWeiKAPkqShD8NwmryUqZxg9SuGLLVJQ0yGH00vp66iWBMj/BJKGYmx155jikXh0KtVeSCHVZwcMATmM2nTCdIjOZ5GEGFtW5RNZ9L8BkT/RKjXStSWqN/1HLeWJw8B2SWyJZULRF6bTV8ipR5NmJIAUWAYZrg91ZgS1kiZo2RyK41mdmUCoEOAaioxAUg41YYUo3RGhIMK4rV2r+lnKoQ6HiFF12F5rBsh2yLG7ikXQmaib+SkXqgfsNNobR/tGmW0LnJHqte5Vj+S61oCh+4waD4W5YgQFiEYYZcHU3cT6LrxoeCqyYK6+r4q4mAvbu8h1p+MPATGz2K1blGLA6TTVZPGXd1o2FX9botbsynGoCqdDnOFdtjp3F2eEs8qDmRuNBPGHb1lUNXuUp9kgdCIjg+CZfzX7jGOgAXIU9sqKawUyr2iyfdRE+soqdU0e1OAwWt1TuqAosBq9uOhh945bZ7cw4VARevjjHsc/jrCRsGVnWsG83A87pCE6aPa4WnYqDukUuoAonxuRFNncjGOqU7NLx4G4T2YQKvZmUN1oQzX9K5kpXMhehdzdoEqF8FyjXPNzKKi7KadAcPISgLn0Abm6MyvK2qVDotlJ+A+p1s0Z2DK8A55SkW8Zk/qwfUbH5IK9RPfmQbQGmwEp+zZHq+amwLlqEfWmLTCfHHoHxpPD2NVWlL/5HXXpDwF6S58C1JtF86WRGBxZGejdJHlHIBBN1m1BBxjIO6lhcA7uK+1I4YwamK2Cxc11hzBO+gRu14vg6hdxwLPkY8GBwQfbQRmtVrlOTYMURuDq+eWJOF2u3pLnGpnYy0U0BXdStWdyq0RKFVHUWSqhvPCOhmUUt53Wi2WjVtEBdhstOh1ikCL5Jpt5jnvK6NQ5OctaDSJqtPI8BhMuaDzqvUOCuTsols9c9Vl1oBxy9ZybbP4C7tmcCbC2kGWn4HK1kLFlZvm4bZKGI916h5ebgbKoOhQ9a83dNHXGzrJrT6J3Fgx8T5CrQaWF71jqfFvKrocrFjK+GtGw5Zx6gWgQHNV9XzDJHPoCYhjS2BkRd15Unl8ZW+YxswqZdYRg6iIJ+AIZaAagbGCRZYyDhwPGU8rX2xFw604sc62gD86BA3pgPDbaTE7faRdDGl+p2lZogb6JsHEOJlLa3WbKDC5FUITgBjkPBUk2L2iP61ngJ5cVtLXOlIEVNipJ0U9egxq6MvQZmcSaGlHLTaNANWH0frAaljfpG2y2mI3DSBGZQvKqfYuvMHZp6UqjWI7WIGTi2whtqw5szBBfgroXu+wXd3diECDyQalFojWHuoBtPNuZgokNjiVylGJLEvm9qP9twkNzc2ObFYUCgAzIHHicg8pu1qXXwuPF7Uu3zj11Tj0yqMcCMoydqD0sl6WPOw83U2uDr5jkV2Pcf2lCCNaMrhGEspt2sRyNa/03QmdTdWerjsVJSQN06y8ap9RsaFqTTCPU9eRnfglLMVsutIcl+rDdisytmf4CuoU2ZIciNkkSO+nlsLNRZBdeWNx6KpaOjteGLAdu4VrkiouP4UNtuwr5g6dtevhTwYjEYtgHzeWIRJVhjU7fxaWY+jHNSFT4dmqy6K+Ea2G3MBYu9XVtzZZzl4GjpiMwjQJXksijUYRNajR39h9o8zsucaFWbT3riZblSUlbY33SgB2Hk+W4QjTCtsEBzWB7o+cDwn4f27K+MYs0Xp2sK7OPzODSdVdIHo5hXnOEKrGK+taHp/mVj3heQRZ6uZ2mG2415f3cwLU7BcYKLH8uv/TxK/1qe12ODg8VMk+Gf2Bumw//wGzP6cUEIj/6IZTiuWJY8LIuveV5XaPhxxfvdAYtKx6BJt4tE8PQlYfGcHrAosgajbFBLbQD3ZwHsdej9kZAeQOqr2fkRmPbaYR3k/6A/68u5SO9U4PjNIdaH56zTGBBgMDv26vHCsZsfFA4PvuAiKsDfHBTa0Sa9cJJJh5sIvjna/N8OY/+74+N/AbW7LzVujikNAAAAAElFTkSuQmCC">
+    <img class="logo-img" alt="" width="48" height="48" src="/taverna-sala/taverna-logo.png">
     <div><h1>Taverna del Ciuchino Volante</h1><p>Iscrizioni ai tavoli di gioco di ruolo</p></div>
   </div>
   <form class="controls" id="controls" onsubmit="return false" aria-label="Giorno, fascia e vista">
@@ -131,6 +136,14 @@
 
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <noscript><p class="empty">Per iscriverti ai tavoli serve JavaScript attivo. In alternativa usa la <a href="/taverna-iscrizioni/classica">pagina a elenco</a>.</p></noscript>
+<script>
+(function () {
+  var h = document.querySelector('.top'); if (!h) return;
+  function set() { document.documentElement.style.setProperty('--head-h', h.offsetHeight + 'px'); }
+  set();
+  if (window.ResizeObserver) new ResizeObserver(set).observe(h); else window.addEventListener('resize', set);
+})();
+</script>
 <script type="module" src="/taverna-sala/js/app.js?v=1"></script>
 <script type="module" src="/taverna-sala/js/search.js?v=1"></script>
 </body>
