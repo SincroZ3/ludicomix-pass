@@ -143,7 +143,7 @@ body:has(.tav) .page-title{display:inline-block;background:rgba(246,235,210,.93)
 }
 @media (prefers-reduced-motion:reduce){.tav-card:hover{transform:none}}
 
-/* tema scuro: stessa tavolozza antracite e viola del resto del portale (attivo con <html data-theme="dark">) */
+/* tema scuro: pannelli antracite e viola come il resto del portale, sfondo in legno scuro da taverna (attivo con <html data-theme="dark">) */
 html[data-theme="dark"] .tav{--parch:var(--d-surface,#1c1c1e);--parch-d:var(--d-surface-2,#2c2c2e);--ink:var(--d-text,#f2f2f7);--ink-soft:var(--d-text-2,#c7c7cc);--wood:var(--d-line,#3a3a3c);--wood-d:var(--d-text,#f2f2f7);--line:var(--d-line,#3a3a3c);--ember:#ff9a72;--shadow:0 6px 18px rgba(0,0,0,.5)}
 html[data-theme="dark"] .tav .st-none{--st:#6e6e73}
 html[data-theme="dark"] .tav .st-open{--st:#5fbf84}
@@ -151,7 +151,7 @@ html[data-theme="dark"] .tav .st-full{--st:#e0663a}
 html[data-theme="dark"] .tav .st-live{--st:#a77bdc}
 html[data-theme="dark"] .tav .st-done{--st:#98989f}
 html[data-theme="dark"] .tav .st-cancel{--st:#e5594d}
-html[data-theme="dark"] body:has(.tav){background-color:#141416;background-image:repeating-linear-gradient(0deg,#bd363638 0 22px,transparent 22px 44px),repeating-linear-gradient(90deg,#bd363638 0 22px,transparent 22px 44px)}
+html[data-theme="dark"] body:has(.tav){background-color:#1b120b;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 2px,transparent 2px 130px),repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 8px)}
 html[data-theme="dark"] body:has(.tav) .breadcrumb-bar,html[data-theme="dark"] body:has(.tav) .page-title{background:rgba(28,28,30,.92)}
 html[data-theme="dark"] .tav-nav a{background:var(--d-surface,#1c1c1e);color:var(--d-text,#f2f2f7)}
 html[data-theme="dark"] .tav-nav a[aria-current="page"]{background:linear-gradient(135deg,#8b5cc8,#6b3fa0);color:#fff;border-color:#b08be3;box-shadow:0 5px 14px rgba(0,0,0,.45)}
@@ -177,7 +177,7 @@ html[data-theme="dark"] .tav .pill.st-done,html[data-theme="dark"] .tav .pill.st
 html[data-theme="dark"] .tav .pill.st-cancel,html[data-theme="dark"] .tav .pill.seat-assente,html[data-theme="dark"] .tav .pill.seat-annullato{background:#4a1f1c;color:#ffb4ab}
 html[data-theme="dark"] .tav .dots i{border-color:#b08be3}
 html[data-theme="dark"] .tav .dots i.on{background:#b08be3}
-html[data-theme="dark"] .map-wrap{background:#111113}
+html[data-theme="dark"] .map-wrap{background:#140d08}
 html[data-theme="dark"] .tav-floor{background-color:#4a3a2a;border-color:#2a2018}
 html[data-theme="dark"] .tav-floor.editing{outline-color:#b08be3}
 html[data-theme="dark"] .tav-table .chair{background:#8a7a66;border-color:#1c1c1e}
