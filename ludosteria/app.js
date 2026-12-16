@@ -529,9 +529,10 @@ function flowCover(game) {
   const tile = el('div',undefined,'flow-cover');
   if (game.image) {
     const img = el('img');
-    img.alt = ''; img.draggable = false; img.referrerPolicy = 'no-referrer';
+    img.alt = ''; img.draggable = false; img.referrerPolicy = 'no-referrer'; img.decoding = 'async';
     img.onerror = () => { img.remove(); tile.classList.add('no-image'); tile.append(el('span',game.title)); };
-    img.src = game.image;
+    // l'immagine viene caricata solo quando la copertina è vicina a quella centrale (vedi setFlowImages)
+    img.dataset.src = game.image;
     tile.append(img);
   } else { tile.classList.add('no-image'); tile.append(el('span',game.title)); }
   return tile;
@@ -547,6 +548,17 @@ function flowMatrix(half,x,z,deg) {
   let M = mul(T(0,half,0),mul(P,mul(T(0,-half,0),mul(T(x,0,z),R))));
   return 'matrix3d(' + M.map(v => Math.abs(v) < 1e-9 ? 0 : +v.toFixed(6)).join(',') + ')';
 }
+// Copertine mostrate attorno a quella centrale, e finestra entro cui tenere caricate le immagini.
+// Le immagini BoardGameGeek sono a piena risoluzione: caricarle e decodificarle tutte
+// (e due volte, per il riflesso) esauriva la memoria di Safari durante il trascinamento.
+const FLOW_VISIBLE = 6, FLOW_UNLOAD = 10;
+function setFlowImages(item,on) {
+  if (on === null) return;
+  for (const img of item.querySelectorAll('img[data-src]')) {
+    if (on && !img.getAttribute('src')) img.src = img.dataset.src;
+    else if (!on && img.getAttribute('src')) img.removeAttribute('src');
+  }
+}
 function layoutFlow(instant) {
   const items = [...flowStage.children];
   if (!items.length) return;
@@ -558,7 +570,11 @@ function layoutFlow(instant) {
   const mat = (x,z,deg) => flowMatrix(half,x,z,deg);
   items.forEach((item,i) => {
     const d = i - flowIndex, a = Math.abs(d), side = Math.sign(d);
-    const far = a > 8;
+    const far = a > FLOW_VISIBLE;
+    // oltre la finestra visibile non si tocca più nulla: con centinaia di giochi
+    // riscrivere tutto a ogni movimento del mouse saturava Safari
+    if (far && item.hidden) { if (a > FLOW_UNLOAD) setFlowImages(item,false); return; }
+    setFlowImages(item,a <= FLOW_VISIBLE ? true : a > FLOW_UNLOAD ? false : null);
     item.hidden = far;
     item.style.zIndex = String(100 - a);
     item.style.opacity = String(a === 0 ? 1 : Math.max(.3,1 - (a - 1) * .07));
@@ -589,7 +605,9 @@ function layoutFlow(instant) {
   $('#flow-lend').setAttribute('aria-label','Presta ' + game.title);
 }
 function flowGo(index,instant) {
-  flowIndex = Math.max(0,Math.min(flowGames.length - 1,index));
+  const next = Math.max(0,Math.min(flowGames.length - 1,index));
+  if (next === flowIndex && !instant) { if (autoOn) scheduleAuto(); return; }
+  flowIndex = next;
   layoutFlow(instant);
   if (autoOn) scheduleAuto();
 }
@@ -616,24 +634,43 @@ function renderFlow(games) {
   }));
   layoutFlow(true);
 }
-let flowDragged = false, flowDrag = null;
+let flowDragged = false, flowDrag = null, flowRaf = 0, flowWant = 0;
 flowStage.onpointerdown = event => {
   if (event.button > 0) return;
   flowDrag = {x:event.clientX,start:flowIndex,id:event.pointerId};
   flowDragged = false;
 };
+// un solo aggiornamento per fotogramma, e solo se la copertina centrale cambia davvero
+function flowDragTo(index) {
+  flowWant = index;
+  if (flowRaf) return;
+  flowRaf = requestAnimationFrame(() => {
+    flowRaf = 0;
+    if (flowDrag) flowGo(flowWant);
+  });
+}
 flowStage.onpointermove = event => {
-  if (!flowDrag) return;
+  if (!flowDrag || event.pointerId !== flowDrag.id) return;
   const dx = event.clientX - flowDrag.x;
   if (!flowDragged && Math.abs(dx) > 8) {
     flowDragged = true;
+    flowStage.classList.add('dragging');
     try { flowStage.setPointerCapture(flowDrag.id); } catch { /* non essenziale */ }
   }
-  if (flowDragged) flowGo(flowDrag.start - Math.round(dx / 40));
+  if (flowDragged) flowDragTo(flowDrag.start - Math.round(dx / 40));
 };
-const endDrag = () => { flowDrag = null; setTimeout(() => { flowDragged = false; },0); };
+const endDrag = () => {
+  if (flowRaf) { cancelAnimationFrame(flowRaf); flowRaf = 0; if (flowDrag && flowDragged) flowGo(flowWant); }
+  flowDrag = null;
+  flowStage.classList.remove('dragging');
+  setTimeout(() => { flowDragged = false; },0);
+};
 flowStage.onpointerup = endDrag;
 flowStage.onpointercancel = endDrag;
+flowStage.onlostpointercapture = endDrag;
+// niente trascinamento nativo né selezione di testo con il mouse
+flowStage.addEventListener('dragstart',event => event.preventDefault());
+flowStage.addEventListener('selectstart',event => event.preventDefault());
 flowStage.onkeydown = event => {
   const keys = {ArrowLeft:flowIndex - 1,ArrowRight:flowIndex + 1,Home:0,End:flowGames.length - 1};
   if (event.key in keys) { event.preventDefault(); flowGo(keys[event.key]); }
