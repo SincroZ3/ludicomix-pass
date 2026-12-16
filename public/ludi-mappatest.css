@@ -1,7 +1,7 @@
 /* ludi-mappatest.css — Mappa Stand TEST 3D (/admin/mappatest). Si appoggia a ludi-mappa.css (testata, zone a pillola, riepilogo). */
 
 body.mp-on .mt-main { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 1.1rem; align-items: start; }
-body.mp-on .mt-card { background: #fff; border: 1px solid #ece6f7; border-radius: 24px; box-shadow: 0 8px 28px rgba(30,45,78,.08); overflow: hidden; }
+body.mp-on .mt-card { background: #fff; border: 1px solid #ece6f7; border-radius: 24px; box-shadow: 0 8px 28px rgba(30,45,78,.08); overflow: visible; }
 body.mp-on .mt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: .7rem 1rem; border-bottom: 1px solid #f0edf7; }
 body.mp-on .mt-seg { display: inline-flex; background: #f1ecfa; border-radius: 999px; padding: .2rem; }
 body.mp-on .mt-seg button { border: 0; background: none; border-radius: 999px; padding: .35rem .9rem; font: inherit; font-size: .8rem; font-weight: 700; color: #6b5a8a; cursor: pointer; }
@@ -9,7 +9,7 @@ body.mp-on .mt-seg button.on { background: #fff; color: #4c2c78; box-shadow: 0 2
 body.mp-on .mt-chk { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; font-weight: 600; color: #475569; margin: 0; }
 body.mp-on .mt-chk input { width: auto; margin: 0; display: inline-block; }
 
-body.mp-on .mt-view { position: relative; height: clamp(520px, 68vh, 800px); background: radial-gradient(circle at 50% 30%, #fff, #e9e2f6); }
+body.mp-on .mt-view { position: relative; height: clamp(540px, calc(100vh - 230px), 1100px); border-radius: 0 0 24px 24px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #fff, #e9e2f6); }
 body.mp-on .mt-view canvas { display: block; width: 100%; height: 100%; }
 body.mp-on .mt-banner { display: none; position: absolute; left: 12px; top: 12px; z-index: 20; max-width: 62%; flex-wrap: wrap; align-items: center; gap: .6rem; background: rgba(30,45,78,.95); color: #fff; border-radius: 22px; padding: .55rem 1.1rem; font-size: .82rem; font-weight: 600; box-shadow: 0 8px 24px rgba(20,10,40,.35); }
 body.mp-on .mt-banner b { color: #f5c842; }
@@ -48,4 +48,38 @@ body.mp-on .mt-tag { display: inline-block; background: #fff8dd; color: #7d5a00;
   body.mp-on .mt-main { grid-template-columns: 1fr; }
   body.mp-on .mt-banner { max-width: 94%; }
   body.mp-on .mt-leg { display: none; }
+}
+
+
+/* Barra comandi in una riga: inquadrature e Pass/Neutro sempre visibili, il resto in due menu */
+body.mp-on .mt-bar { position: relative; }
+body.mp-on .mt-dd { position: relative; }
+body.mp-on .mt-dd-btn { display: inline-flex; align-items: center; gap: .4rem; border: 1.5px solid #d9cff0; background: #fff; color: #4c2c78; font: inherit; font-size: .8rem; font-weight: 700; padding: .4rem .95rem; border-radius: 999px; cursor: pointer; }
+body.mp-on .mt-dd.open .mt-dd-btn { background: #f1ecfa; border-color: #6b3fa0; }
+body.mp-on .mt-dd-panel { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 60; min-width: 270px; max-width: min(92vw, 440px); max-height: 62vh; overflow: auto; padding: .8rem 1rem; border-radius: 18px; background: #fff; color: #2b1d4d; border: 1px solid #ece6f7; box-shadow: 0 14px 38px rgba(30,20,60,.25); }
+body.mp-on .mt-dd.open .mt-dd-panel { display: grid; gap: .5rem 1rem; }
+body.mp-on .mt-dd-panel[data-dd="layers"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.mp-on .mt-dd-panel[data-dd="adjust"] { grid-template-columns: 1fr; }
+body.mp-on .mt-dd-panel label { color: inherit; margin: 0; }
+body.mp-on .mt-dd-panel[data-dd="adjust"] label { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+body.mp-on .mt-dd-panel[data-dd="adjust"] input[type=range] { flex: 0 0 150px; width: 150px; margin: 0; }
+body.mp-on .mt-dd-panel h4 { grid-column: 1 / -1; margin: 0; font-size: .68rem; text-transform: uppercase; letter-spacing: .07em; color: #6b5a8a; }
+body.mp-on .mt-dd-empty { grid-column: 1 / -1; font-size: .8rem; color: #6b5a8a; }
+html[data-theme="dark"] body.mp-on .mt-dd-btn { background: var(--d-surface-2, #2c2c2e); color: var(--d-text, #f2f2f7); border-color: var(--d-line, #3a3a3c); }
+html[data-theme="dark"] body.mp-on .mt-dd.open .mt-dd-btn { background: #3a3a3c; border-color: #b08be3; }
+html[data-theme="dark"] body.mp-on .mt-dd-panel { background: var(--d-surface, #1c1c1e); color: var(--d-text, #f2f2f7); border-color: var(--d-line, #3a3a3c); box-shadow: 0 14px 38px rgba(0,0,0,.6); }
+html[data-theme="dark"] body.mp-on .mt-dd-panel h4, html[data-theme="dark"] body.mp-on .mt-dd-empty { color: var(--d-text-2, #c7c7cc); }
+
+/* Legenda: chiusa per default, si apre dal pulsante in alto a destra della mappa */
+body.mp-on .mt-leg-btn { position: absolute; right: 12px; top: 12px; z-index: 11; border: 1.5px solid #d9cff0; background: rgba(255,255,255,.95); color: #4c2c78; font: inherit; font-size: .76rem; font-weight: 700; padding: .35rem .85rem; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 12px rgba(30,45,78,.18); }
+body.mp-on .mt-view .mt-leg { display: none; top: 52px; max-width: min(92%, 440px); }
+body.mp-on .mt-view.mt-leg-open .mt-leg { display: flex; }
+html[data-theme="dark"] body.mp-on .mt-leg-btn { background: rgba(28,28,30,.95); color: var(--d-text, #f2f2f7); border-color: var(--d-line, #3a3a3c); }
+
+@media (max-width: 700px) {
+  body.mp-on .mt-dd { position: static; }
+  body.mp-on .mt-dd-panel { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; max-width: none; max-height: 70vh; z-index: 9000; }
+  body.mp-on .mt-dd-panel[data-dd="layers"] { grid-template-columns: 1fr 1fr; }
+  body.mp-on .mt-dd-panel[data-dd="adjust"] input[type=range] { flex: 1 1 120px; width: auto; }
+  body.mp-on .mt-bar { gap: .5rem; }
 }

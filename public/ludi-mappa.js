@@ -30,9 +30,20 @@
     left.appendChild(el('h1', '', 'Mappa Stand'));
     left.appendChild(el('p', '', 'Posizionamento degli stand sulle planimetrie, zona per zona'));
     var stats = el('div', 'mp-hero-stats');
+    var mid = el('div', 'mp-hero-mid');
     hero.appendChild(left);
+    hero.appendChild(mid);
     hero.appendChild(stats);
     tabs.parentNode.insertBefore(hero, tabs);
+
+    /* Il selettore 3D/2D (aggiunto da ludi-map3d-internal.js) sta nella testata: e' un comando di pagina,
+       visibile in entrambe le modalita'. Si aspetta che esista, poi lo si sposta una volta sola. */
+    var dockTries = 0;
+    var dockTimer = setInterval(function () {
+      var bar = document.querySelector('.m3i-bar');
+      if (bar) { if (bar.parentNode !== mid) mid.appendChild(bar); clearInterval(dockTimer); return; }
+      if (++dockTries > 60) clearInterval(dockTimer);
+    }, 250);
 
     function updateHero() {
       var zones = count('.ztab:not([data-zone="0"])');
