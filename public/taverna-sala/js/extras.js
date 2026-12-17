@@ -24,7 +24,9 @@ dialog.tx-dlg{margin:auto;padding:0;border:3px solid #5a3a22;border-radius:20px;
 dialog.tx-dlg::backdrop{background:rgba(30,15,5,.7)}
 .tx-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:.9rem 1.1rem .7rem;background:#f6ebd2;border-bottom:1px solid #cdb88a}
 .tx-head h2{margin:0;font:800 1.2rem Georgia,'Palatino Linotype',serif;color:#2f1c10}
-.tx-x{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid #cdb88a;background:#fff8e6;color:#2f1c10;font-size:1.5rem;line-height:1;cursor:pointer}
+dialog.tx-dlg .tx-x{appearance:none;-webkit-appearance:none;flex:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:2px solid #c9972b;background:#fff8e6;color:#2f1c10;box-shadow:none;text-shadow:none;line-height:0;cursor:pointer}
+dialog.tx-dlg .tx-x svg{display:block;width:18px;height:18px;margin:0;pointer-events:none}
+dialog.tx-dlg .tx-x:hover{background:#f3e0b0}
 .tx-body{padding:1rem 1.1rem 1.2rem;display:grid;gap:.8rem}
 .tx-body p{margin:0}
 .tx-note{color:#6b5238;font-size:.88rem}
@@ -94,7 +96,8 @@ export function initExtras(scene) {
     if (!d) {
       d = el('dialog', 'tx-dlg'); d.id = id; d.setAttribute('aria-labelledby', id + '-t');
       const head = el('div', 'tx-head'), h = el('h2', '', title); h.id = id + '-t';
-      const x = btn('tx-x', '\u00d7', () => d.close()); x.setAttribute('aria-label', 'Chiudi');
+      const x = btn('tx-x', '', () => d.close()); x.setAttribute('aria-label', 'Chiudi');
+      x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" fill="none"/></svg>';
       head.append(h, x); d.append(head, el('div', 'tx-body')); document.body.append(d);
     }
     const body = d.querySelector('.tx-body'); body.replaceChildren();
