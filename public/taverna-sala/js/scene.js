@@ -70,6 +70,7 @@ export class TavernScene {
     this.canvas = canvas; this.labelsEl = labelsEl;
     this.reduced = !!opts.reducedMotion;
     this.onPick = opts.onPick || (() => {}); this.onArrive = opts.onArrive || (() => {}); this.onSlow = opts.onSlow || (() => {});
+    this.onInteract = opts.onInteract || (() => {}); this.onHoverProp = opts.onHoverProp || (() => {}); this._hp = null; this._hitDist = Infinity;
     this.coarse = window.matchMedia('(pointer: coarse)').matches;
     this.quality = opts.quality || (this.coarse || Math.min(window.innerWidth, window.innerHeight) < 600 ? 'low' : 'high');
 
@@ -122,6 +123,8 @@ export class TavernScene {
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvas.parentElement);
     this.applyQuality();
     this.loop = this.loop.bind(this);
+    // gatto, bardo, taverniere e bacheca: moduli a parte, se non si caricano la sala funziona come prima
+    import('./extras.js').then(m => m.initExtras(this)).catch(e => { if (window.console) console.warn('[taverna] extra non caricati', e); });
   }
 
   // ── qualità e dimensioni ───────────────────────────────────────────────────
@@ -517,7 +520,16 @@ export class TavernScene {
     const r = this.canvas.getBoundingClientRect();
     this.raycaster.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), this.camera);
     const hit = this.raycaster.intersectObjects(this.hitGroup.children, false)[0];
+    this._hitDist = hit ? hit.distance : Infinity;
     return hit ? hit.object.userData.id : null;
+  }
+  // elementi interattivi della sala (gatto, bardo, taverniere, bacheca): { id, dist } oppure null
+  pickProp(cx, cy) {
+    if (!this.room || !this.room.hits) return null;
+    const r = this.canvas.getBoundingClientRect();
+    this.raycaster.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), this.camera);
+    const hit = this.raycaster.intersectObjects(this.room.hits, false)[0];
+    return hit ? { id: hit.object.userData.interact, dist: hit.distance } : null;
   }
   bindPointer() {
     const cv = this.canvas; let down = null;
@@ -525,11 +537,19 @@ export class TavernScene {
     cv.addEventListener('pointerup', e => {
       if (!down || down.id !== e.pointerId) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), quick = performance.now() - down.t < 600; down = null;
-      if (moved < 9 && quick) { const id = this.pickAt(e.clientX, e.clientY); this.onPick(id); }
+      if (moved < 9 && quick) {
+        const id = this.pickAt(e.clientX, e.clientY), td = id ? this._hitDist : Infinity, it = this.pickProp(e.clientX, e.clientY);
+        if (it && it.dist < td) this.onInteract(it.id, it); else this.onPick(id);
+      }
     });
     cv.addEventListener('pointercancel', () => { down = null; });
-    cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons) return; const id = this.pickAt(e.clientX, e.clientY); this.hoverId = id; cv.style.cursor = id ? 'pointer' : 'grab'; });
-    cv.addEventListener('pointerleave', () => { this.hoverId = null; });
+    cv.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse' || e.buttons) return;
+      const id = this.pickAt(e.clientX, e.clientY), td = id ? this._hitDist : Infinity, it = this.pickProp(e.clientX, e.clientY), prop = it && it.dist < td ? it.id : null;
+      this.hoverId = prop ? null : id; cv.style.cursor = id || prop ? 'pointer' : 'grab';
+      if (prop !== this._hp || prop) { this._hp = prop; this.onHoverProp(prop, e); }
+    });
+    cv.addEventListener('pointerleave', () => { this.hoverId = null; if (this._hp) { this._hp = null; this.onHoverProp(null); } });
     cv.addEventListener('dblclick', e => { const id = this.pickAt(e.clientX, e.clientY); if (id) this.focusTable(id); });
     this.labelsEl.addEventListener('wheel', e => { e.preventDefault(); cv.dispatchEvent(new WheelEvent('wheel', { deltaY: e.deltaY, deltaMode: e.deltaMode, clientX: e.clientX, clientY: e.clientY, bubbles: true, cancelable: true })); }, { passive: false });
   }

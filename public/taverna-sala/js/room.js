@@ -1,4 +1,5 @@
 // Taverna 3D — la sala: pavimento, muri a graticcio, camino, bancone, botti, lampadari, porta.
+// Elementi con cui si può interagire (hits): gatto, bardo, taverniere, bacheca.
 // La sala si adatta alla griglia disegnata dallo staff (una cella = 50 cm) e aggiunge un
 // margine tutto intorno per camino, bancone e ingresso.
 import * as THREE from 'three';
@@ -154,6 +155,7 @@ export function buildRoom(grid) {
   props.box(0.08, 0.08, 1.5, x1 - 0.04, 2.25, midZ + 0.3, WOOD_D); props.box(0.08, 0.08, 1.5, x1 - 0.04, 1.25, midZ + 0.3, WOOD_D);
   for (let i = 0; i < 6; i++) props.box(0.012, 0.26 + rng() * 0.1, 0.2 + rng() * 0.06, x1 - 0.07, 1.55 + (i % 2) * 0.4 + rng() * 0.05, midZ - 0.22 + Math.floor(i / 2) * 0.5 + rng() * 0.06, jitter(0xead9b0, rng, 0.05), 0, (rng() - 0.5) * 0.25);
   props.ico(0.035, 0, x1 - 0.08, 1.52, midZ + 0.28, 0xb5271f);
+  const boardZ = midZ + 0.3;
 
   // ── camino ─────────────────────────────────────────────────────────────────
   const fz = z0; // filo interno del muro di fondo
@@ -177,8 +179,7 @@ export function buildRoom(grid) {
   // sulla mensola: candele, un grande d20 dorato e un gatto addormentato sul focolare
   props.ico(0.11, 0, 0.95, 2.03, fz + 0.72, 0xd9a441);
   [-1.1, -0.85].forEach((x, i) => { props.cyl(0.03, 0.035, 0.16 - i * 0.05, 5, x, 2.0 - i * 0.025, fz + 0.75, 0xf2e6c8); flames.push({ x, y: 2.1 - i * 0.05, z: fz + 0.75, s: 0.8 }); });
-  props.ico(0.16, 0, 1.2, 0.3, fz + 1.02, 0x3a3230, 1.25, 0.7, 1); props.ico(0.085, 0, 1.36, 0.36, fz + 1.12, 0x3a3230);
-  props.cone(0.03, 0.06, 3, 1.33, 0.45, fz + 1.12, 0x3a3230); props.cone(0.03, 0.06, 3, 1.41, 0.45, fz + 1.12, 0x3a3230);
+  // (il gatto è un oggetto a parte, più sotto: si anima e si può accarezzare)
   obstacles.push([-1.6, z0, 1.6, z0 + 1.35]);
 
   // ── bancone, sgabelli, scaffali e botti ────────────────────────────────────
@@ -284,6 +285,19 @@ export function buildRoom(grid) {
     if (r1 - r0 >= 1.1) banner('right', (r0 + r1) / 2, cols[ci++ % 3]);
   }
 
+  // pedana di legno dietro il bancone: il taverniere sta più in alto e si vede
+  props.box(0.96, 0.3, bl - 0.8, x0 + 0.8, 0.15, (zb0 + zb1) / 2 - 0.2, WOOD);
+  props.box(0.99, 0.04, bl - 0.77, x0 + 0.8, 0.28, (zb0 + zb1) / 2 - 0.2, WOOD_D);
+  // sgabello del bardo nell'angolo vicino alla porta
+  const bardX = x1 - 0.78, bardZ = z1 - 0.72;
+  props.cyl(0.19, 0.17, 0.05, 8, bardX, 0.44, bardZ, WOOD);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(sg => props.box(0.04, 0.42, 0.04, bardX + sg[0] * 0.1, 0.21, bardZ + sg[1] * 0.1, WOOD_D));
+  obstacles.push([x1 - 1.35, z1 - 1.25, x1, z1]);
+  // cornice per l'insegna fuori dalla porta, sopra l'architrave
+  props.box(0.08, 0.9, 2.2, x1 + 0.31, 2.62, zd, WOOD_D);
+  props.box(0.1, 0.05, 2.26, x1 + 0.31, 3.09, zd, WOOD); props.box(0.1, 0.05, 2.26, x1 + 0.31, 2.15, zd, WOOD);
+  props.box(0.14, 0.05, 0.05, x1 + 0.3, 3.15, zd - 0.9, IRON); props.box(0.14, 0.05, 0.05, x1 + 0.3, 3.15, zd + 0.9, IRON);
+
   const shellMesh = shell.mesh(MAT); shellMesh.receiveShadow = true;
   const propsMesh = props.mesh(MAT); propsMesh.castShadow = true; propsMesh.receiveShadow = true;
   group.add(shellMesh, propsMesh, new THREE.Mesh(panes.build(), paneMat), logoGroup);
@@ -306,12 +320,62 @@ export function buildRoom(grid) {
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.65), new THREE.MeshLambertMaterial({ map: signTex }));
   sign.position.set(0, 2.43, fz + 0.775);
   group.add(sign);
+  // la stessa insegna anche fuori, sopra la porta d'ingresso
+  const signOut = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 0.7), new THREE.MeshLambertMaterial({ map: signTex }));
+  signOut.rotation.y = Math.PI / 2; signOut.position.set(x1 + 0.355, 2.62, zd);
+  group.add(signOut);
+
+  // ── elementi interattivi: aree di clic invisibili e punti a cui agganciare i fumetti ──
+  const hits = [];
+  const mkHit = (id, w, h, d, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
+    m.position.set(x, y, z); m.userData.interact = id; group.add(m); hits.push(m); return m;
+  };
+  const anchors = {};
+
+  // gatto sul focolare: oggetto a parte, respira e si lascia accarezzare
+  const catBuilder = new Builder(), CAT = 0x3a3230, CAT_L = 0xd9d2c4;
+  catBuilder.ico(0.16, 0, 0, 0, 0, CAT, 1.25, 0.7, 1);
+  catBuilder.ico(0.085, 0, 0.16, 0.06, 0.1, CAT);
+  catBuilder.cone(0.03, 0.06, 3, 0.13, 0.15, 0.1, CAT); catBuilder.cone(0.03, 0.06, 3, 0.21, 0.15, 0.1, CAT);
+  catBuilder.ico(0.05, 0, 0.1, -0.03, 0.13, CAT_L, 1, 0.7, 0.8);
+  catBuilder.ico(0.04, 0, -0.2, -0.02, 0.1, CAT, 1.6, 0.6, 0.6); catBuilder.ico(0.035, 0, -0.31, 0.0, 0.17, CAT);
+  const cat = new THREE.Group();
+  const catMesh = catBuilder.mesh(MAT); catMesh.castShadow = true; cat.add(catMesh);
+  cat.position.set(1.2, 0.3, fz + 1.02);
+  group.add(cat);
+  mkHit('cat', 0.7, 0.5, 0.6, 1.2, 0.35, fz + 1.05);
+  anchors.cat = new THREE.Vector3(1.3, 0.75, fz + 1.1);
+
+  // bardo con il liuto, seduto nell'angolo
+  const bard = buildAvatar('012265301', { seated: true });
+  bard.position.set(bardX, bard.userData.seatY, bardZ); bard.rotation.y = Math.atan2(-1, -1);
+  const luteB = new Builder();
+  luteB.ico(0.12, 1, 0, 0, 0, 0xb07a3c, 1, 1.1, 0.55);
+  luteB.cyl(0.035, 0.035, 0.012, 8, 0, 0.01, 0.065, 0x2a1a0e, Math.PI / 2, 0, 0);
+  luteB.box(0.045, 0.34, 0.035, 0, 0.27, -0.01, 0x5a3a1e);
+  luteB.box(0.07, 0.1, 0.04, 0, 0.5, -0.03, 0x4a2c16);
+  luteB.box(0.1, 0.012, 0.02, 0, 0.13, 0.07, 0x3a2414);
+  const lute = luteB.mesh(MAT); lute.castShadow = true;
+  lute.position.set(0, 0.34, 0.2); lute.rotation.set(-0.25, 0, -1.0);
+  bard.userData.inner.add(lute);
+  group.add(bard);
+  mkHit('bard', 0.95, 1.5, 0.95, bardX, 0.8, bardZ);
+  anchors.bard = new THREE.Vector3(bardX, 1.55, bardZ);
+  // note musicali che salgono mentre suona
+  const noteTex = canvasTexture(64, 64, (ctx, w, h) => { ctx.fillStyle = '#f8e3b0'; ctx.font = '700 46px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 6; ctx.fillText('\u266A', w / 2, h / 2); });
+  const notes = [0, 1, 2].map(() => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex, transparent: true, depthWrite: false, toneMapped: false })); sp.scale.set(0.22, 0.22, 1); sp.visible = false; group.add(sp); return sp; });
 
   // ── oste dietro il bancone e boccali sul bancone ───────────────────────────
   const keeper = buildAvatar('02104021', { innkeeper: true });
-  keeper.position.set(x0 + 0.85, 0, (zb0 + zb1) / 2 - 0.3);
+  keeper.position.set(x0 + 0.8, 0.3, (zb0 + zb1) / 2 - 0.3);
+  keeper.scale.setScalar(1.1);
   keeper.rotation.y = Math.PI / 2;
   group.add(keeper);
+  mkHit('keeper', 0.9, 1.7, 0.9, x0 + 0.8, 1.15, (zb0 + zb1) / 2 - 0.3);
+  anchors.keeper = new THREE.Vector3(x0 + 0.8, 2.2, (zb0 + zb1) / 2 - 0.3);
+  mkHit('board', 0.5, 1.2, 1.6, x1 - 0.2, 1.75, boardZ);
+  anchors.board = new THREE.Vector3(x1 - 0.2, 2.45, boardZ);
   const mugGeo = mugGeometry();
   const barMugs = new THREE.InstancedMesh(mugGeo, MAT, 12);
   const mm = new THREE.Matrix4(); let mi = 0;
@@ -398,6 +462,34 @@ export function buildRoom(grid) {
       smallFl.setMatrixAt(i, fm);
     }
     smallFl.instanceMatrix.needsUpdate = true;
+    // gatto: respira piano; accarezzato, inarca la schiena e fa le fusa
+    if (catPet > 0) {
+      catPet = Math.max(0, catPet - dt);
+      const k = Math.min(1, catPet / 0.8);
+      cat.scale.set(1 + 0.04 * k, 1 + 0.14 * k, 1 + 0.04 * k);
+      cat.position.y = 0.3 + Math.abs(Math.sin(time * 26)) * 0.012 * k;
+      cat.rotation.z = Math.sin(time * 9) * 0.05 * k;
+    } else {
+      cat.scale.set(1, 1 + Math.sin(time * 1.7) * 0.025, 1); cat.rotation.z = 0; cat.position.y = 0.3;
+    }
+    // bardo: suona quando lo si ascolta, altrimenti accorda e dondola appena
+    const bu = bard.userData;
+    if (bardOn) {
+      bu.armL.rotation.x = -1.25 + Math.sin(time * 7.5) * 0.2; bu.armL.rotation.z = 0.35;
+      bu.armR.rotation.x = -1.45 + Math.sin(time * 1.3) * 0.05; bu.armR.rotation.z = 0.5;
+      bu.inner.rotation.z = Math.sin(time * 2.4) * 0.05; bu.inner.rotation.y = Math.sin(time * 1.1) * 0.12;
+    } else {
+      bu.armL.rotation.x = -1.2; bu.armL.rotation.z = 0.3;
+      bu.armR.rotation.x = -1.35; bu.armR.rotation.z = 0.4;
+      bu.inner.rotation.z = Math.sin(time * 0.9) * 0.015; bu.inner.rotation.y = Math.sin(time * 0.35) * 0.1;
+    }
+    notes.forEach((sp, i) => {
+      sp.visible = bardOn;
+      if (!bardOn) return;
+      const ph = (time * 0.55 + i / 3) % 1;
+      sp.position.set(bardX + Math.sin(time * 1.7 + i * 2.1) * 0.18, 1.05 + ph * 0.9, bardZ + Math.cos(time * 1.3 + i) * 0.12);
+      sp.material.opacity = Math.sin(ph * Math.PI);
+    });
     // porta: si apre quando la scena segnala un passaggio, poi si richiude
     if (doorWant) doorHold = 0.6; else doorHold = Math.max(0, doorHold - dt);
     doorOpen += Math.max(-dt * 1.6, Math.min(dt * 1.6, (doorHold > 0 ? 1 : 0) - doorOpen));
@@ -412,7 +504,9 @@ export function buildRoom(grid) {
     ku.inner.rotation.y = Math.sin(time * 0.35) * 0.35;
   }
 
-  let fireBase = 34, chBase = 13, doorBase = 9, doorOpen = 0, doorHold = 0, doorWant = false;
+  let fireBase = 34, chBase = 13, doorBase = 9, doorOpen = 0, doorHold = 0, doorWant = false, catPet = 0, bardOn = false;
+  function petCat() { catPet = 1.6; }
+  function setBardPlaying(on) { bardOn = !!on; }
   function setDoorOpen(v) { doorWant = !!v; } // chiamata dalla scena: true finché qualcuno sta attraversando la porta
   function setDaylight(hour) {
     const d = hour < 12.5 ? { pane: 0xbfe2ff, glow: 0xdcefff, light: 0xcfe6ff, li: 10, hemi: 0.62, key: 0.85 }
@@ -428,7 +522,7 @@ export function buildRoom(grid) {
   }
 
   return {
-    group, update, setDaylight, setShadows, setDoorOpen, dispose, obstacles, mugGeo,
+    group, update, setDaylight, setShadows, setDoorOpen, petCat, setBardPlaying, hits, anchors, dispose, obstacles, mugGeo,
     bounds: { x0, x1, z0, z1, H },
     area: { W, D },
     door: { spawn: new THREE.Vector3(x1 + T + 1.7, 0, zd), inside: new THREE.Vector3(x1 - 0.9, 0, zd) },
