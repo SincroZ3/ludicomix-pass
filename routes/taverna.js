@@ -21,6 +21,9 @@
  *   POST /taverna-iscrizioni/api/avatar    -> { token, avatar } cambia l'aspetto della propria figurina
  *   GET  /taverna-iscrizioni/classica      -> la pagina a elenco di prima (resta come ripiego)
  * Staff, in più: GET /taverna/sala -> la stessa sala 3D con il pannello di gestione.
+ *   GET  /taverna-iscrizioni/api/bacheca   -> ultimi messaggi della bacheca della taverna (pubblici)
+ *   POST /taverna-iscrizioni/api/bacheca   -> { author, text } lascia un messaggio
+ *   POST /taverna/api/bacheca/del          -> (staff) { id } toglie un messaggio dalla bacheca
  *
  * Tipi di operazione (t): table | session | seat | master | config | slots ; op: put | del
  * Tabelle: taverna_tables, taverna_sessions, taverna_seats, taverna_slots, taverna_masters, taverna_meta.
@@ -110,6 +113,8 @@ module.exports = function registerTaverna(app, db, mw) {
       checked_in_at TEXT, created_by TEXT)`);
     const seatCols = await dbAll(`PRAGMA table_info(taverna_seats)`);
     if (!seatCols.some(c => c.name === 'avatar')) await dbRun(`ALTER TABLE taverna_seats ADD COLUMN avatar TEXT`);
+    await dbRun(`CREATE TABLE IF NOT EXISTS taverna_board (id TEXT PRIMARY KEY, author TEXT, text TEXT NOT NULL, created_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)`);
+    await dbRun(`CREATE INDEX IF NOT EXISTS idx_taverna_board_created ON taverna_board(deleted, created_at)`);
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_taverna_sessions_day ON taverna_sessions(day, slot_id)`);
     await dbRun(`CREATE INDEX IF NOT EXISTS idx_taverna_seats_session ON taverna_seats(session_id, status)`);
     await dbRun(`CREATE UNIQUE INDEX IF NOT EXISTS idx_taverna_seats_token ON taverna_seats(token)`);
@@ -473,7 +478,7 @@ module.exports = function registerTaverna(app, db, mw) {
     message: { error: 'Troppe richieste. Riprova fra qualche minuto.' },
     validate: { xForwardedForHeader: false },
   });
-  const publicRead = limiter(600), publicWrite = limiter(60);
+  const publicRead = limiter(600), publicWrite = limiter(60), boardWrite = limiter(20);
 
   async function publicSessions() {
     const all = await loadAll();
@@ -537,6 +542,30 @@ module.exports = function registerTaverna(app, db, mw) {
     const rec = out.created[0];
     return { ok: true, token: rec.token, first: rec.first, last: rec.last, k: anonKey(rec.id) };
   }));
+  // Bacheca della taverna: messaggi pubblici e anonimi (nome o soprannome facoltativo). Lo staff può toglierli.
+  const BOARD_LINKS = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|it|ru|xyz|info|biz|top|click)\b)/i;
+  app.get('/taverna-iscrizioni/api/bacheca', publicRead, handle(async (req, res) => {
+    await ready;
+    res.set('Cache-Control', 'no-store');
+    const rows = await dbAll(`SELECT id, author, text, created_at FROM taverna_board WHERE deleted=0 ORDER BY created_at DESC, id DESC LIMIT 60`);
+    return { items: rows.map(r => ({ id: r.id, author: r.author || '', text: r.text, at: r.created_at })) };
+  }));
+  app.post('/taverna-iscrizioni/api/bacheca', boardWrite, handle(async (req) => {
+    await ready;
+    const b = req.body || {};
+    if (b.website) throw new HttpError(400, 'Richiesta non valida.'); // campo trappola anti-bot
+    const clean = s => String(s).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const author = clean(str(b.author, 60, 'nome')).slice(0, 24);
+    const text = clean(str(b.text, 600, 'messaggio', true));
+    if (text.length < 2) throw new HttpError(400, 'Scrivi un messaggio un po’ più lungo.');
+    if (text.length > 200) throw new HttpError(400, 'Il messaggio può avere al massimo 200 caratteri.');
+    if (BOARD_LINKS.test(text) || BOARD_LINKS.test(author)) throw new HttpError(400, 'Niente indirizzi web nei messaggi, grazie.');
+    const last = await dbGet(`SELECT text FROM taverna_board WHERE deleted=0 ORDER BY created_at DESC, id DESC LIMIT 1`);
+    if (last && last.text === text) throw new HttpError(409, 'Questo messaggio è già sulla bacheca.');
+    const item = { id: crypto.randomBytes(6).toString('hex'), author, text, at: new Date().toISOString() };
+    await dbRun(`INSERT INTO taverna_board(id, author, text, created_at, deleted) VALUES(?,?,?,?,0)`, [item.id, item.author, item.text, item.at]);
+    return { ok: true, item };
+  }));
   app.post('/taverna-iscrizioni/api/avatar', publicWrite, handle(async (req) => {
     const b = req.body || {};
     const token = typeof b.token === 'string' ? b.token : '';
@@ -573,6 +602,16 @@ module.exports = function registerTaverna(app, db, mw) {
     const d = await loadAll();
     res.set('Content-Disposition', 'attachment; filename="taverna-backup-' + new Date().toISOString().slice(0, 10) + '.json"');
     return { format: 'taverna-backup', version: 2, exportedAt: new Date().toISOString(), ...d };
+  }));
+
+  // Moderazione della bacheca: lo staff toglie un messaggio (resta nel database, ma non si vede più).
+  router.post('/api/bacheca/del', handle(async (req) => {
+    const id = cleanId((req.body || {}).id);
+    const r = await dbGet(`SELECT id, author, text FROM taverna_board WHERE id=?`, [id]);
+    if (!r) throw new HttpError(404, 'Messaggio non trovato.');
+    await dbRun(`UPDATE taverna_board SET deleted=1 WHERE id=?`, [id]);
+    logAction(req.session.user.id || null, 'TAVERNA', 'taverna', null, 'Tolto dalla bacheca il messaggio di ' + (r.author || 'anonimo') + ': ' + String(r.text).slice(0, 60));
+    return { ok: true };
   }));
 
   // Cancellazione definitiva di una singola iscrizione (per togliere i test dal registro). Solo organizzatori.
