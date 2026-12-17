@@ -257,6 +257,15 @@ export function buildRoom(grid) {
     logoPlane(xs, ytop - sz / 2, zs + 0.012, 0, sz);
     logoPlane(xs, ytop - sz / 2, zs - 0.012, Math.PI, sz);
   }
+  // la stessa insegna a bandiera anche fuori, accanto alla porta: braccio di ferro dal muro, catenelle, logo su due lati
+  {
+    const zs = zd - 1.75, wall = x1 + 0.27, xs = wall + 0.85, sz = 0.9, ytop = 2.75;
+    props.box(1.3, 0.05, 0.05, wall + 0.65, 2.98, zs, IRON);
+    props.box(0.07, 0.6, 0.07, wall + 0.04, 2.75, zs, IRON);
+    props.box(0.012, 0.22, 0.012, xs - 0.36, 2.86, zs, IRON); props.box(0.012, 0.22, 0.012, xs + 0.36, 2.86, zs, IRON);
+    logoPlane(xs, ytop - sz / 2, zs + 0.012, 0, sz);
+    logoPlane(xs, ytop - sz / 2, zs - 0.012, Math.PI, sz);
+  }
   // stendardi: asta, drappo con bordi dorati, nappe e logo
   const banner = (face, u0, color, w = 0.8, h = 1.8, yc = 2.1) => {
     const back = face === 'back', sgn = face === 'right' ? -1 : 1;
@@ -285,9 +294,12 @@ export function buildRoom(grid) {
     if (r1 - r0 >= 1.1) banner('right', (r0 + r1) / 2, cols[ci++ % 3]);
   }
 
-  // pedana di legno dietro il bancone: il taverniere sta più in alto e si vede
-  props.box(0.96, 0.3, bl - 0.8, x0 + 0.8, 0.15, (zb0 + zb1) / 2 - 0.2, WOOD);
-  props.box(0.99, 0.04, bl - 0.77, x0 + 0.8, 0.28, (zb0 + zb1) / 2 - 0.2, WOOD_D);
+  // sgabello alto dietro il bancone: il taverniere ci sta in piedi sopra e si vede da tutta la sala
+  const keeperX = x0 + 0.8, keeperZ = (zb0 + zb1) / 2 - 0.3, keeperY = 0.64;
+  props.cyl(0.28, 0.26, 0.07, 10, keeperX, keeperY - 0.035, keeperZ, WOOD);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(sg => props.box(0.05, keeperY - 0.07, 0.05, keeperX + sg[0] * 0.16, (keeperY - 0.07) / 2, keeperZ + sg[1] * 0.16, WOOD_D));
+  props.box(0.37, 0.03, 0.03, keeperX, 0.25, keeperZ - 0.16, WOOD_D); props.box(0.37, 0.03, 0.03, keeperX, 0.25, keeperZ + 0.16, WOOD_D);
+  props.box(0.03, 0.03, 0.37, keeperX - 0.16, 0.25, keeperZ, WOOD_D); props.box(0.03, 0.03, 0.37, keeperX + 0.16, 0.25, keeperZ, WOOD_D);
   // sgabello del bardo nell'angolo vicino alla porta
   const bardX = x1 - 0.78, bardZ = z1 - 0.72;
   props.cyl(0.19, 0.17, 0.05, 8, bardX, 0.44, bardZ, WOOD);
@@ -351,13 +363,14 @@ export function buildRoom(grid) {
   const bard = buildAvatar('012265301', { seated: true });
   bard.position.set(bardX, bard.userData.seatY, bardZ); bard.rotation.y = Math.atan2(-1, -1);
   const luteB = new Builder();
-  luteB.ico(0.12, 1, 0, 0, 0, 0xb07a3c, 1, 1.1, 0.55);
-  luteB.cyl(0.035, 0.035, 0.012, 8, 0, 0.01, 0.065, 0x2a1a0e, Math.PI / 2, 0, 0);
-  luteB.box(0.045, 0.34, 0.035, 0, 0.27, -0.01, 0x5a3a1e);
-  luteB.box(0.07, 0.1, 0.04, 0, 0.5, -0.03, 0x4a2c16);
-  luteB.box(0.1, 0.012, 0.02, 0, 0.13, 0.07, 0x3a2414);
+  luteB.ico(0.12, 1, 0, 0, 0, 0x7a3b16, 1, 1.1, 0.55);
+  luteB.cyl(0.092, 0.092, 0.012, 10, 0, 0, 0.062, 0xe6cf93, Math.PI / 2, 0, 0);
+  luteB.cyl(0.03, 0.03, 0.014, 8, 0, 0.01, 0.07, 0x241309, Math.PI / 2, 0, 0);
+  luteB.box(0.05, 0.36, 0.04, 0, 0.28, -0.005, 0xcaa05f);
+  luteB.box(0.075, 0.1, 0.045, 0, 0.52, -0.03, 0x3a200e);
+  luteB.box(0.1, 0.012, 0.02, 0, 0.12, 0.07, 0x241309);
   const lute = luteB.mesh(MAT); lute.castShadow = true;
-  lute.position.set(0, 0.34, 0.2); lute.rotation.set(-0.25, 0, -1.0);
+  lute.position.set(0.02, 0.5, 0.27); lute.rotation.set(-0.2, 0, -1.0); lute.scale.setScalar(1.25);
   bard.userData.inner.add(lute);
   group.add(bard);
   mkHit('bard', 0.95, 1.5, 0.95, bardX, 0.8, bardZ);
@@ -368,12 +381,12 @@ export function buildRoom(grid) {
 
   // ── oste dietro il bancone e boccali sul bancone ───────────────────────────
   const keeper = buildAvatar('02104021', { innkeeper: true });
-  keeper.position.set(x0 + 0.8, 0.3, (zb0 + zb1) / 2 - 0.3);
-  keeper.scale.setScalar(1.1);
+  keeper.position.set(keeperX, keeperY, keeperZ);
+  keeper.scale.setScalar(1.15);
   keeper.rotation.y = Math.PI / 2;
   group.add(keeper);
-  mkHit('keeper', 0.9, 1.7, 0.9, x0 + 0.8, 1.15, (zb0 + zb1) / 2 - 0.3);
-  anchors.keeper = new THREE.Vector3(x0 + 0.8, 2.2, (zb0 + zb1) / 2 - 0.3);
+  mkHit('keeper', 0.9, 1.8, 0.9, keeperX, 1.55, keeperZ);
+  anchors.keeper = new THREE.Vector3(keeperX, 2.6, keeperZ);
   mkHit('board', 0.5, 1.2, 1.6, x1 - 0.2, 1.75, boardZ);
   anchors.board = new THREE.Vector3(x1 - 0.2, 2.45, boardZ);
   const mugGeo = mugGeometry();
