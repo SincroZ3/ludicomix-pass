@@ -15,18 +15,15 @@
  *   GET  /admin/hub
  *   POST /admin/accreditamento/:id/approva
  *   POST /admin/accreditamento/:id/rifiuta
+ *   (+ pagina email /admin/mail, registrata qui sotto)
  * ──────────────────────────────────────────────────────────────────
  */
 
 const crypto    = require('crypto');
 const { promisify } = require('util');
-
-const ACC_TYPE_LABEL = {
-  espositore:      '🏪 Espositore',
-  stampa:          '📰 Stampa/Media',
-  autore:          '✍️ Autore',
-  content_creator: '🎥 Content Creator',
-};
+const mailer    = require('../helpers/mailer');
+const mailHooks = require('../helpers/mail-hooks');
+const registerMailAdmin = require('./mail-admin');
 
 module.exports = function registerAccreditamentoRoutes(
   app, db,
@@ -45,6 +42,10 @@ module.exports = function registerAccreditamentoRoutes(
       });
     });
   }
+
+  // ── Email (Resend): tabella di log + pagina staff /admin/mail ─────
+  mailer.init(db);
+  registerMailAdmin(app, db, { requireAuth, requireOrganizer, logAction, edVal });
 
   // ── Form pubblici (no auth) ──────────────────────────────────────
   app.get('/richiesta-accreditamento', (req, res) =>
@@ -72,23 +73,12 @@ module.exports = function registerAccreditamentoRoutes(
        fields.channel_url || null, fields.platform || null, fields.subscribers || null,
        fields.notes || null, edVal ? edVal() : null]
     );
+    // noEmail: l'email allo staff (con tutti i dettagli) la manda mailHooks.accreditoNuova
     createNotification(
       'accreditation', 'Nuova richiesta accreditamento',
-      `<strong>${fields.company_name}</strong> (${fields.contact_name}) ha inviato una richiesta di accreditamento.`,
-      null, null
+      `<strong>${mailer.esc(fields.company_name)}</strong> (${mailer.esc(fields.contact_name)}) ha inviato una richiesta di accreditamento.`,
+      null, null, { noEmail: true }
     );
-  }
-
-  function buildEmailBody(fields) {
-    const label = ACC_TYPE_LABEL[fields.accreditation_type] || fields.accreditation_type;
-    const BASE  = process.env.BASE_URL || '';
-    return `<p>${label} <strong>${fields.company_name}</strong> — ${fields.contact_name} (${fields.email})</p>` +
-      (fields.stand_type  ? `<p>Stand: ${fields.stand_type} — ${fields.stand_size || 'n/d'}</p>` : '') +
-      (fields.media_outlet ? `<p>Testata: ${fields.media_outlet}${fields.press_role ? ` (${fields.press_role})` : ''}</p>` : '') +
-      (fields.channel_url  ? `<p>Canale: <a href="${fields.channel_url}">${fields.channel_url}</a> (${fields.platform || '?'}, ${fields.subscribers || '?'} follower)</p>` : '') +
-      (fields.publisher    ? `<p>Editore: ${fields.publisher}${fields.genre ? ` — ${fields.genre}` : ''}</p>` : '') +
-      (fields.notes        ? `<p>Note: ${fields.notes}</p>` : '') +
-      `<p><a href="${BASE}/admin/accreditamento">→ Gestisci richieste</a></p>`;
   }
 
   // ── POST generico ────────────────────────────────────────────────
@@ -100,7 +90,7 @@ module.exports = function registerAccreditamentoRoutes(
     try {
       const fields = { ...req.body, company_name: company_name.trim(), contact_name: contact_name.trim(), email: email.trim().toLowerCase() };
       await insertRequest(fields);
-      trySendEmail('Nuova richiesta accreditamento — ' + (ACC_TYPE_LABEL[fields.accreditation_type] || ''), buildEmailBody(fields));
+      mailHooks.accreditoNuova(fields);
       res.redirect('/richiesta-accreditamento?sent=1');
     } catch (e) {
       console.error('Errore invio accreditamento:', e.message);
@@ -117,7 +107,7 @@ module.exports = function registerAccreditamentoRoutes(
     try {
       const fields = { ...req.body, company_name: company_name.trim(), contact_name: contact_name.trim(), email: email.trim().toLowerCase() };
       await insertRequest(fields);
-      trySendEmail('Nuova richiesta — ' + (ACC_TYPE_LABEL[fields.accreditation_type || 'espositore'] || ''), buildEmailBody(fields));
+      mailHooks.accreditoNuova(fields);
       res.redirect('/richiesta-accreditamento/espositori?sent=1');
     } catch (e) {
       console.error('Errore invio accreditamento espositori:', e.message);
@@ -134,7 +124,7 @@ module.exports = function registerAccreditamentoRoutes(
     try {
       const fields = { ...req.body, company_name: company_name.trim(), contact_name: contact_name.trim(), email: email.trim().toLowerCase() };
       await insertRequest(fields);
-      trySendEmail('Nuova richiesta — ' + (ACC_TYPE_LABEL[fields.accreditation_type || 'stampa'] || ''), buildEmailBody(fields));
+      mailHooks.accreditoNuova(fields);
       res.redirect('/richiesta-accreditamento/media?sent=1');
     } catch (e) {
       console.error('Errore invio accreditamento media:', e.message);
@@ -202,14 +192,8 @@ module.exports = function registerAccreditamentoRoutes(
          WHERE id=?`,
         [req.session.user.id, result.lastID, id]
       );
-      const BASE = process.env.BASE_URL || '';
-      trySendEmail(
-        'Accreditamento approvato — ' + request.company_name,
-        `<p>Gentile <strong>${request.contact_name}</strong>,</p>
-         <p>La richiesta di accreditamento per <strong>${request.company_name}</strong> è stata approvata!</p>
-         <p>Accedi al tuo portale espositore: <a href="${BASE}/portale/${portalToken}">${BASE}/portale/${portalToken}</a></p>
-         <p>Con questo link potrai inserire i nominativi degli accreditati e scaricare i pass.</p>`
-      );
+      // Email al richiedente con il link al portale espositore (prima finiva per errore allo staff)
+      mailHooks.accreditoApprovata(request, portalToken);
       logAction(req.session.user.id, 'approve_accreditation', 'accreditation_request', id,
         `Approvata richiesta ${request.company_name} → gruppo ${result.lastID}`);
       res.redirect('/admin/accreditamento?saved=approvato');
@@ -232,13 +216,7 @@ module.exports = function registerAccreditamentoRoutes(
          WHERE id=?`,
         [req.session.user.id, rejection_reason || null, id]
       );
-      trySendEmail(
-        'Aggiornamento sulla tua richiesta di accreditamento',
-        `<p>Gentile <strong>${request.contact_name}</strong>,</p>
-         <p>La richiesta di accreditamento per <strong>${request.company_name}</strong> non ha potuto essere accettata.</p>
-         ${rejection_reason ? `<p>Motivazione: ${rejection_reason}</p>` : ''}
-         <p>Per informazioni puoi rispondere a questa email.</p>`
-      );
+      mailHooks.accreditoRifiutata(request, rejection_reason);
       logAction(req.session.user.id, 'reject_accreditation', 'accreditation_request', id,
         'Rifiutata richiesta ' + request.company_name);
       res.redirect('/admin/accreditamento?saved=rifiutato');
