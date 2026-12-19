@@ -8,7 +8,8 @@
  */
 
 const { promisify } = require('util');
-const nodemailer    = require('nodemailer');
+const { sendMail } = require('../helpers/mailer');
+const mailHooks    = require('../helpers/mail-hooks');
 
 module.exports = function registerVolunteersRoutes(
   app, db,
@@ -26,25 +27,9 @@ module.exports = function registerVolunteersRoutes(
     return row?.id ?? 1;
   }
 
-  // ── Helper: carica settings SMTP ────────────────────────────────
-  async function loadSmtp() {
-    const rows = await dbAll("SELECT key,value FROM app_settings WHERE key LIKE 'smtp_%'");
-    return Object.fromEntries(rows.map(r => [r.key, r.value]));
-  }
-
-  // ── Helper: invia email con SMTP da settings ─────────────────────
-  async function sendEmailViaSmtp(to, subject, html, eventName) {
-    const c = await loadSmtp();
-    if (!c.smtp_host) return;
-    const transporter = nodemailer.createTransport({
-      host: c.smtp_host, port: parseInt(c.smtp_port || '587', 10),
-      secure: c.smtp_secure === '1',
-      auth: c.smtp_user ? { user: c.smtp_user, pass: c.smtp_pass } : undefined,
-      tls: { rejectUnauthorized: false },
-    });
-    await transporter.sendMail({
-      from: c.smtp_from || 'noreply@ludicomix.it', to, subject, html,
-    }).catch(e => console.error('[Volunteers email]', e.message));
+  // ── Helper: invia email (Resend) ─────────────────────────────────
+  async function sendEmailViaSmtp(to, subject, html) {
+    return sendMail({ kind: 'visitatori', to, subject, html, tag: 'volontari' });
   }
 
   // ── GET /volunteers ──────────────────────────────────────────────
@@ -349,16 +334,7 @@ module.exports = function registerVolunteersRoutes(
           </div>`).catch(() => {});
       }
 
-      trySendEmail?.(`Nuova candidatura volontario: ${fn} ${ln}`, `
-        <p>Nuova candidatura ricevuta dal form pubblico</p>
-        <table style="border-collapse:collapse;font-size:.9rem">
-          <tr><td style="padding:.3rem .75rem;color:#64748b">Nome</td><td style="font-weight:600">${fn} ${ln}</td></tr>
-          <tr><td style="padding:.3rem .75rem;color:#64748b">Email</td><td>${email || ''}</td></tr>
-          <tr><td style="padding:.3rem .75rem;color:#64748b">Telefono</td><td>${phone || ''}</td></tr>
-          <tr><td style="padding:.3rem .75rem;color:#64748b">Competenze</td><td>${skills || ''}</td></tr>
-          <tr><td style="padding:.3rem .75rem;color:#64748b">Disponibilità</td><td>${availability || ''}</td></tr>
-        </table>
-        <p style="margin-top:1rem"><a href="/volunteers" style="background:#1e2d4e;color:#f5c842;padding:.5rem 1rem;border-radius:6px;text-decoration:none;font-weight:700">Vai alle candidature</a></p>`);
+      mailHooks.volontariNuova({ first_name: fn, last_name: ln, email, phone, skills, availability });
 
       res.render('candidatura_volontario', { eventName, sent: true, error: null });
     } catch (err) {
