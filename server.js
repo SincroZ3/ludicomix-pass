@@ -19,6 +19,7 @@ const { promisify } = require('util');
 const db           = require('./db');
 const crmRoutes    = require('./routes/crm');
 const agendaRoutes = require('./agenda_routes');
+const mailer = require('./helpers/mailer');
 
 // ── Route modules ───────────────────────────────────────────────────────────────
 const registerScan           = require('./routes/scan');
@@ -73,29 +74,14 @@ refreshCurrentEdition();
 
 // ── Email & Notifiche ─────────────────────────────────────────────────────────────
 function trySendEmail(subj, html) {
-  db.all("SELECT key,value FROM app_settings WHERE key LIKE 'smtp_%'", [], (_e, rows) => {
-    if (!rows) return;
-    const c = Object.fromEntries(rows.map(r => [r.key, r.value]));
-    if (!c.smtp_host || !c.smtp_to) return;
-    require('nodemailer').createTransport({
-      host: c.smtp_host, port: parseInt(c.smtp_port || '587', 10),
-      secure: c.smtp_secure === '1',
-      auth: c.smtp_user ? { user: c.smtp_user, pass: c.smtp_pass } : undefined,
-      tls: { rejectUnauthorized: false },
-    }).sendMail({
-      from: c.smtp_from || 'noreply@ludicomix.it',
-      to: c.smtp_to,
-      subject: '[Ludicomix] ' + subj,
-      html: '<div style="font-family:sans-serif">' + html + '</div>',
-    }, err2 => { if (err2) console.error('[Email]', err2.message); });
-  });
+  mailer.notifyStaff(subj, html);
 }
 
-function createNotification(type, title, message, rT, rI) {
+function createNotification(type, title, message, rT, rI, opts) {
   db.run(
     'INSERT INTO notifications(type,title,message,related_type,related_id) VALUES(?,?,?,?,?)',
     [type, title, message, rT || null, rI || null],
-    () => trySendEmail(title, message)
+    () => { if (!(opts && opts.noEmail)) trySendEmail(title, message); }
   );
 }
 
