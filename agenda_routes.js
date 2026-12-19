@@ -1189,6 +1189,7 @@ router.post('/programma/iscriviti/:id', (req, res) => {
       `INSERT INTO registrations (event_id, first_name, last_name, email, phone) VALUES (?,?,?,?,?)`,
       [eventId, first_name.trim(), last_name.trim(), email.trim().toLowerCase(), phone || ''],
       function(err2) {
+        if (!err2) require('./helpers/mail-hooks').eventoIscrizione(db, this.lastID);
         if (err2 && err2.message.includes('UNIQUE')) {
           flash(req, 'error', 'Sei già iscritto a questo evento con questa email.');
           return res.redirect(`/programma/iscriviti/${eventId}`);
