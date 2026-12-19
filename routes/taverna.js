@@ -540,6 +540,7 @@ module.exports = function registerTaverna(app, db, mw) {
       [{ t: 'seat', op: 'put', id, data: { sessionId: b.sessionId, first: b.first, last: b.last, email: b.email, phone: b.phone } }],
       { username: 'online' }, null, { public: true }));
     const rec = out.created[0];
+    require('../helpers/mail-hooks').tavernaIscrizione(db, rec);
     return { ok: true, token: rec.token, first: rec.first, last: rec.last, k: anonKey(rec.id) };
   }));
   // Bacheca della taverna: messaggi pubblici e anonimi (nome o soprannome facoltativo). Lo staff può toglierli.
