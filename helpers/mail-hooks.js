@@ -70,7 +70,7 @@ function accreditoRifiutata(r, motivo) {
         body: `<p>Gentile <strong>${esc(r.contact_name)}</strong>,</p>
 <p>la richiesta di accreditamento per <strong>${esc(r.company_name)}</strong> non ha potuto essere accettata.</p>
 ${motivo ? `<p><strong>Motivazione:</strong> ${esc(motivo)}</p>` : ''}
-<p>Per informazioni puoi rispondere a questa email.</p>`,
+<p>Per informazioni puoi rivolgerti all'organizzazione all'indirizzo "info@ludicomix.it.</p>`,
       }),
     });
   } catch (e) { console.error('[mail] accreditoRifiutata:', e.message); }
@@ -85,7 +85,7 @@ function portaleEspositore(g) {
     html: layout({
       title: 'Il tuo portale espositore',
       body: `<p>Ciao,</p>
-<p>questo è il link al portale espositore di <strong>${esc(g.name)}</strong>: da qui puoi inserire i nominativi degli accreditati e scaricare i pass.</p>
+<p>questo è il link al portale espositore di <strong>${esc(g.name)}</strong>: da qui puoi inserire i nominativi degli accreditati e scaricare i pass, oltre a poter visualizzare le informazioni sul proprio spazio in fiera, richiedere servizi aggiuntivi e ricevere assistenza d aparte dell'organizzazione</p>
 ${button(url, 'Apri il portale espositore')}
 <p style="font-size:13px;color:#64748b">Il link è personale: non condividerlo con persone esterne alla tua organizzazione.<br>Se il pulsante non funziona copia questo indirizzo: ${esc(url)}</p>`,
     }),
@@ -108,11 +108,11 @@ async function tavernaIscrizione(db, seat) {
       kind: 'visitatori', to: seat.email, tag: 'taverna-iscrizione', ref: 'seat:' + seat.id,
       subject: 'Iscrizione confermata — Taverna del Ciuchino Volante',
       html: layout({
-        title: 'Iscrizione confermata',
+        title: 'Iscrizione confermata!',
         body: `<p>Ciao <strong>${esc(seat.first)}</strong>, il tuo posto alla <strong>Taverna del Ciuchino Volante</strong> è prenotato!</p>
 ${table([['Quando', quando], ['Tavolo', s.table_name], ['Avventura', s.title], ['Sistema', s.system], ['Master', s.master],
           ['Età minima', s.min_age ? s.min_age + '+' : ''], ['Iscritto', seat.first + ' ' + seat.last]])}
-<p>Presentati al tavolo qualche minuto prima dell'inizio. Se non puoi più partecipare, <strong>rispondi a questa email</strong> così il posto torna disponibile per qualcun altro.</p>`,
+<p>Presentati al'ingresso della taverna qualche minuto prima dell'inizio per confermare la tua presenza al tavolo!. Se non puoi più partecipare, puoi annullare la tua prenotazione <strong>direttamente dalla nostra taverna digitale</strong>, così il posto tornerà disponibile per altri giocatori!.</p>`,
       }),
     });
   } catch (e) { console.error('[mail] tavernaIscrizione:', e.message); }
