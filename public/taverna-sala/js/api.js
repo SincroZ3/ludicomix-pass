@@ -19,6 +19,34 @@ async function call(url, body) {
   return data;
 }
 
+// ── staff: il pannello del tavolo si ridisegna a ogni aggiornamento automatico (ogni 10 secondi) ──
+// Per non svuotare il modulo "Aggiungi giocatore in fiera" mentre lo si compila: l'aggiornamento automatico
+// aspetta finché si scrive in un campo del pannello, e ciò che è stato scritto viene rimesso se il pannello si ridisegna.
+let allowRefresh = true; // vero solo subito dopo una modifica salvata: l'aggiornamento che segue deve passare
+const typingInPanel = () => {
+  const a = document.activeElement;
+  return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('#panel, #panel-dialog'));
+};
+const draft = { key: '', vals: [] };
+const panelKey = () => {
+  const h = document.querySelector('#panel h2, #panel-dialog h2'), w = document.querySelector('#panel .where, #panel-dialog .where');
+  return (h ? h.textContent : '') + '|' + (w ? w.textContent : '');
+};
+if (STAFF) {
+  document.addEventListener('input', e => {
+    const f = e.target.closest && e.target.closest('.walkin');
+    if (f) { draft.key = panelKey(); draft.vals = Array.from(f.querySelectorAll('input')).map(i => i.value); }
+  }, true);
+  new MutationObserver(() => {
+    if (!draft.vals.some(Boolean)) return;
+    const f = document.querySelector('.walkin');
+    if (!f || panelKey() !== draft.key) return;
+    const ins = Array.from(f.querySelectorAll('input'));
+    if (ins.some(i => i.value)) return;
+    ins.forEach((i, n) => { i.value = draft.vals[n] || ''; });
+  }).observe(document.body, { childList: true, subtree: true });
+}
+
 // ── staff: dallo stato del portale alla forma usata dalla sala ───────────────
 let raw = null; // ultimo stato ricevuto, serve per completare i dati delle sessioni quando si cambia solo lo stato
 
@@ -63,9 +91,19 @@ function toPortalOps(ops) {
 
 export const api = {
   async publicScene() { return call('/taverna-iscrizioni/api/scena'); },
-  async staffScene() { return staffScene(await call('/taverna/api/state?since=0')); },
+  async staffScene() {
+    if (STAFF && !allowRefresh && typingInPanel()) { const e = new Error('Aggiornamento rimandato: si sta scrivendo nel pannello.'); e.deferred = true; throw e; }
+    allowRefresh = false;
+    return staffScene(await call('/taverna/api/state?since=0'));
+  },
   async join(body) { return call('/taverna-iscrizioni/api/iscriviti', body); },
   async cancel({ token }) { return call('/taverna-iscrizioni/api/annulla', { token }); },
   async setAvatar({ token, avatar }) { return call('/taverna-iscrizioni/api/avatar', { token, avatar }); },
-  async commit(ops) { return call('/taverna/api/commit', { ops: toPortalOps(ops) }); },
+  async commit(ops) {
+    try {
+      const out = await call('/taverna/api/commit', { ops: toPortalOps(ops) });
+      if (ops.some(o => o.t === 'seat' && o.op === 'put' && o.data && o.data.first)) draft.vals = []; // giocatore aggiunto: il modulo riparte vuoto
+      return out;
+    } finally { allowRefresh = true; }
+  },
 };
